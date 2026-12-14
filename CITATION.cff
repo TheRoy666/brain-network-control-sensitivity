@@ -3,7 +3,7 @@ message: "If you use this code or these results, please cite the paper below."
 title: "brain-network-control-sensitivity"
 abstract: "Code and derived results for a study of how operator specification, estimation uncertainty and linearization shape network control analyses of brain data."
 type: software
-version: 1.0.0
+version: 1.1.0
 license: Apache-2.0
 repository-code: "https://github.com/TheRoy666/brain-network-control-sensitivity"
 authors:

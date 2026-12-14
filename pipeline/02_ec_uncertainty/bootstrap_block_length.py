@@ -47,7 +47,7 @@ names.
 BLOCK LENGTHS
 -------------
 The defaults span from well below to well above both cohorts' rule-based
-values, and include 14 and 69 explicitly so the published settings
+values, and include 14 and 69 explicitly so the reported settings
 appear in the sweep. For ADNI, block lengths above about 40 leave fewer
 than five blocks per resample and are excluded automatically.
 
@@ -85,7 +85,7 @@ from nctsens.physics import normalise_matrix, average_controllability
 from nctsens.loader import from_arrays, load_connectome
 
 # Spans below and above both cohorts' rule-based values. 14 is ADNI's
-# and 69 is HCP's; both appear so the published settings are in the sweep.
+# and 69 is HCP's; both appear so the reported settings are in the sweep.
 BLOCK_LENGTHS = [5, 14, 25, 40, 69, 100]
 TARGET_RHO = 0.9
 
@@ -94,7 +94,7 @@ TARGET_RHO = 0.9
 # definitions. The package's average_controllability is row-based (ranks
 # regions most easily driven); Gu et al. (2015) is column-based (ranks
 # regions that drive). They coincide for symmetric matrices only. The
-# package columns are unchanged, so they must reproduce the published run.
+# package columns are unchanged, so they must reproduce the deposited run.
 from scipy.linalg import solve_discrete_lyapunov
 
 

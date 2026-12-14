@@ -26,7 +26,7 @@ is the family, not the person.
 
 We report both so the size of the correction is visible rather than
 merely asserted, and because a reader needs to know whether the
-published intervals were materially wrong or only slightly optimistic.
+reported intervals were materially wrong or only slightly optimistic.
 
 An intraclass correlation is also computed per metric. It is what
 determines the size of the correction: at ICC near zero, pairs carry no
@@ -184,7 +184,7 @@ def main():
 
     pd.DataFrame(rows).to_csv(args.out, index=False)
     print("\n" + "-" * 76)
-    print("  A widening factor near 1 means the published intervals were")
+    print("  A widening factor near 1 means the reported intervals were")
     print("  already adequate and the objection, though correct in principle,")
     print("  does not change any reported number. A factor near 1.4 means the")
     print("  effective sample size is closer to the family count than to the")

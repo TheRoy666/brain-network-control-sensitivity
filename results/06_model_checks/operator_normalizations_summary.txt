@@ -1,0 +1,79 @@
+== HCP: 238 subjects (errors 0)
+GATE rho09 median FC/EC: h2q 3.07 (paper 3.07), q2h 3.84 (paper 3.84)
+median FC/EC ratio [IQR], share of subjects > 1, by normalisation:
+  rho09 q2h:     3.84 [3.18-4.66]  >1 in 100%
+  rho09 h2q:     3.07 [2.63-3.71]  >1 in 100%
+  sig09 q2h:     1.07 [0.88-1.20]  >1 in 61%
+  sig09 h2q:     1.20 [1.14-1.25]  >1 in 92%
+  nctc1 q2h:     1.15 [0.92-1.28]  >1 in 68%
+  nctc1 h2q:     1.29 [1.22-1.37]  >1 in 97%
+median spectral radius after normalisation (EC / FC):
+  rho09: 0.900 / 0.900
+  sig09: 0.428 / 0.900
+  nctc1: 0.482 / 0.980
+raw EC: median rho 0.931, sigma_max 1.948, sigma/rho 2.10; raw FC rho 49.15
+driver ranking vs rho09: median Spearman [min], median top-5 Jaccard:
+  sig09: 0.985 [0.958]  0.667
+  nctc1: 0.986 [0.958]  0.667
+rank agreement of subjects' FC/EC (h2q) across normalisations: Spearman rho09 vs sig09 0.142, rho09 vs nctc1 0.630
+seconds per subject median 9.9
+
+== ADNI-400: 49 subjects (errors 0)
+GATE rho09 median FC/EC: h2q 9.09 (paper 9.09), q2h 13.48 (paper 13.48)
+median FC/EC ratio [IQR], share of subjects > 1, by normalisation:
+  rho09 q2h:    13.48 [9.86-16.72]  >1 in 100%
+  rho09 h2q:     9.09 [7.45-12.72]  >1 in 100%
+  sig09 q2h:     1.01 [0.90-1.06]  >1 in 53%
+  sig09 h2q:     0.97 [0.88-1.04]  >1 in 45%
+  nctc1 q2h:     3.13 [2.58-3.80]  >1 in 100%
+  nctc1 h2q:     2.48 [2.17-3.00]  >1 in 100%
+median spectral radius after normalisation (EC / FC):
+  rho09: 0.900 / 0.900
+  sig09: 0.082 / 0.900
+  nctc1: 0.482 / 0.989
+raw EC: median rho 0.930, sigma_max 10.246, sigma/rho 10.98; raw FC rho 91.78
+driver ranking vs rho09: median Spearman [min], median top-5 Jaccard:
+  sig09: 0.699 [0.546]  0.111
+  nctc1: 0.812 [0.709]  0.250
+rank agreement of subjects' FC/EC (h2q) across normalisations: Spearman rho09 vs sig09 -0.334, rho09 vs nctc1 0.926
+seconds per subject median 4.9
+
+== ADNI-450: 49 subjects (errors 0)
+GATE rho09 median FC/EC: h2q 7.97 (paper 7.97), q2h 12.38 (paper 12.38)
+median FC/EC ratio [IQR], share of subjects > 1, by normalisation:
+  rho09 q2h:    12.38 [8.73-15.46]  >1 in 100%
+  rho09 h2q:     7.97 [6.35-10.86]  >1 in 100%
+  sig09 q2h:     1.00 [0.89-1.05]  >1 in 51%
+  sig09 h2q:     1.00 [0.94-1.02]  >1 in 51%
+  nctc1 q2h:     2.84 [2.37-3.28]  >1 in 100%
+  nctc1 h2q:     2.29 [1.95-2.73]  >1 in 100%
+median spectral radius after normalisation (EC / FC):
+  rho09: 0.900 / 0.900
+  sig09: 0.093 / 0.900
+  nctc1: 0.484 / 0.990
+raw EC: median rho 0.936, sigma_max 9.021, sigma/rho 9.70; raw FC rho 94.96
+driver ranking vs rho09: median Spearman [min], median top-5 Jaccard:
+  sig09: 0.768 [0.555]  0.111
+  nctc1: 0.858 [0.729]  0.250
+rank agreement of subjects' FC/EC (h2q) across normalisations: Spearman rho09 vs sig09 -0.268, rho09 vs nctc1 0.927
+seconds per subject median 6.4
+
+== epilepsy: 62 subjects (errors 0)
+GATE rho09 median FC/EC: h2q 6.01 (paper 6.01), q2h 5.99 (paper 5.99)
+median FC/EC ratio [IQR], share of subjects > 1, by normalisation:
+  rho09 q2h:     5.99 [5.16-6.73]  >1 in 100%
+  rho09 h2q:     6.01 [4.79-6.56]  >1 in 100%
+  sig09 q2h:     0.91 [0.81-1.00]  >1 in 26%
+  sig09 h2q:     0.97 [0.79-1.05]  >1 in 44%
+  nctc1 q2h:     1.65 [1.50-1.79]  >1 in 100%
+  nctc1 h2q:     1.79 [1.67-2.03]  >1 in 100%
+median spectral radius after normalisation (EC / FC):
+  rho09: 0.900 / 0.900
+  sig09: 0.158 / 0.900
+  nctc1: 0.496 / 0.963
+raw EC: median rho 0.985, sigma_max 5.643, sigma/rho 5.71; raw FC rho 26.20
+driver ranking vs rho09: median Spearman [min], median top-5 Jaccard:
+  sig09: 0.904 [0.709]  0.429
+  nctc1: 0.944 [0.829]  0.429
+rank agreement of subjects' FC/EC (h2q) across normalisations: Spearman rho09 vs sig09 0.127, rho09 vs nctc1 0.705
+seconds per subject median 0.2

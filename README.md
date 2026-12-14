@@ -32,6 +32,7 @@ flowchart LR
     subgraph data["00 Data"]
         D1["BOLD timeseries<br/>per region"]
         D2["Structural<br/>connectomes"]
+        D3["Per-region<br/>standardization"]
     end
     subgraph op["01 Operator divergence"]
         O1["FC and EC operators<br/>control energy, FC / EC ratio"]
@@ -54,14 +55,20 @@ flowchart LR
     subgraph cl["05 Clinical (exploratory)"]
         C1["AUD, CN vs MCI,<br/>TLE lateralization"]
     end
-    D1 --> O1 --> O2
+    subgraph mc["06 Model checks"]
+        M1["Exact estimator vs original solver,<br/>signal scaling"]
+        M2["Model order, residuals,<br/>penalty cross-validation,<br/>normalizations"]
+    end
+    D1 --> D3
+    D3 --> O1 --> O2
     D2 --> O1
-    D1 --> U1 --> U2 --> U3
+    D3 --> U1 --> U2 --> U3
+    D3 --> M1 & M2
     D2 --> U1
     D2 --> L1 --> L2 --> L3
     L2 --> N1 --> N2
     O1 --> C1
-    O2 & U2 & U3 & L2 & L3 & N2 --> R["results/"] --> V["reported_values.py<br/>every number in the text<br/>tables/check_tables.py"]
+    O2 & U2 & U3 & L2 & L3 & N2 & M1 & M2 --> R["results/"] --> V["reported_values.py<br/>every number in the text<br/>tables/check_tables.py"]
 ```
 
 [`docs/STUDY_FLOW.md`](docs/STUDY_FLOW.md) links every result in the paper to the script that produced it, the file it is stored in, and the figure or table that shows it. The repository holds the analyses only; figures were drawn from `results/` and are not part of it.
@@ -77,9 +84,10 @@ pipeline/
   03_linearization/       linearized versus nonlinear control on connectomes
   04_nonlinear_control/   adjoint-gradient control in three oscillator models
   05_clinical/            exploratory clinical contrasts (Supplementary S1)
+  06_model_checks/        estimator, signal scaling, model order, penalty, normalization (Supplementary S8-S11)
   reported.py             shared by the reported_values.py check in each stage
 results/            deposited outputs of each stage, pseudonymized
-tables/             the published table values and the script that checks them
+tables/             the reported table values and the script that checks them
 docs/               study flow, data access, definitions, analysis plans
 tests/              unit tests for the package and the brain-map computation
 ```
@@ -93,6 +101,7 @@ pip install -e ".[dev]"     # Python >= 3.10; requirements.txt pins the versions
 make test                   # unit tests
 make values                 # every number in the text, recomputed from results/ and compared with the paper
 make tables                 # Table 1 and Tables S1-S3 from results/, compared cell by cell with the paper
+                            # (Tables S4 and S5 are checked cell by cell by make values, stage 06)
 ```
 
 These steps need only this repository. Each `reported_values.py` prints the value it recomputes next to the value printed in the paper and lists, at the end, the few numbers that need data not deposited here, with the script that prints them.
@@ -101,7 +110,7 @@ Re-running the analyses themselves (`pipeline/`) needs the imaging data, which c
 
 ## Key definitions
 
-The operator convention is x(t+1) = A x(t), so `A[i, j]` is the influence of region *j* on region *i*. Driver rankings use the average controllability of Gu et al. (2015), the trace of the Gramian with input at one region, available as `nctsens.physics.average_controllability(A, direction="driver")`. [`docs/DEFINITIONS.md`](docs/DEFINITIONS.md) sets out this and the other choices the results depend on.
+The operator convention is x(t+1) = A x(t), so `A[i, j]` is the influence of region *j* on region *i*. Driver rankings use the average controllability of Gu et al. (2015), the trace of the Gramian with input at one region, available as `nctsens.physics.average_controllability(A, direction="driver")`. Every regional timeseries is standardized to zero mean and unit variance before any operator is estimated, and effective connectivity is the exact minimizer of the GraphNet objective, A = YXᵀ(XXᵀ + λ₁I + λ₂L)⁻¹, from one linear solve. [`docs/DEFINITIONS.md`](docs/DEFINITIONS.md) sets out these and the other choices the results depend on.
 
 ## Citation
 

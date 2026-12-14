@@ -22,9 +22,8 @@ WHAT THIS VERSION DOES INSTEAD
 ------------------------------
 The dataset's real statistical power is not in the w_EE grid -- it is
 in the 238 SUBJECTS, each contributing an independent 5-point curve.
-The project's headline Path A1 result is already stated per-subject
-(88/238 = 37.0% of HCP subjects show an interior minimum). So the
-mechanistic question is posed the same way:
+Whether a subject's error curve has an interior minimum is itself a
+per-subject property. So the mechanistic question is posed the same way:
 
     For each subject independently, does the candidate form pick out
     THE SAME w_EE as that subject's own error minimum?
@@ -334,8 +333,7 @@ def main():
     print("  Ties of this kind are expected and are not a defect; report the")
     print("  identified ratio, not a single arbitrary member of the family.")
     print()
-    print("  observed interior fraction (sanity check against the published")
-    print(f"  37.0% for HCP): {out['observed_interior_fraction'].mean():.3f}")
+    print(f"  observed interior fraction: {out['observed_interior_fraction'].mean():.3f}")
     print(f"\nSaved to {args.out}/")
 
 

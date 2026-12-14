@@ -1,16 +1,13 @@
 """
 Comprehensive unit tests for nctsens.connectivity.
 
-Covers all 7 public functions: functional_connectivity,
-ridge_effective_connectivity, graph_laplacian,
+Covers the public functions: functional_connectivity,
+ridge_effective_connectivity, graph_laplacian, standardize_timeseries,
 graphnet_effective_connectivity, block_bootstrap_ec,
 driver_node_rank_stability, simulate_feedforward_network.
 
-Test sizes kept small (N<=6, T<=200) throughout since
-graphnet_effective_connectivity's FISTA solver and block_bootstrap_ec's
-repeated re-estimation are the most compute-heavy functions in this
-module -- there's no need for realistic problem sizes to verify
-correctness.
+Test sizes are kept small (N<=6, T<=200): correctness does not need
+realistic problem sizes.
 """
 import numpy as np
 import pytest
@@ -173,7 +170,7 @@ class TestGraphnetEffectiveConnectivity:
         X = rng.normal(0, 1, (N, T))
         SC = rng.uniform(0, 1, (N, N))
         SC = (SC + SC.T) / 2
-        EC = connectivity.graphnet_effective_connectivity(X, SC, max_iter=50)
+        EC = connectivity.graphnet_effective_connectivity(X, SC)
         assert EC.shape == (N, N)
 
     def test_no_nan_or_inf_in_output(self):
@@ -182,7 +179,7 @@ class TestGraphnetEffectiveConnectivity:
         X = rng.normal(0, 1, (N, T))
         SC = rng.uniform(0, 1, (N, N))
         SC = (SC + SC.T) / 2
-        EC = connectivity.graphnet_effective_connectivity(X, SC, max_iter=100)
+        EC = connectivity.graphnet_effective_connectivity(X, SC)
         assert np.all(np.isfinite(EC))
 
     def test_stronger_graph_penalty_pulls_toward_sc_structure(self):
@@ -199,27 +196,57 @@ class TestGraphnetEffectiveConnectivity:
         np.fill_diagonal(SC, 0)
 
         EC_weak_graph = connectivity.graphnet_effective_connectivity(
-            X, SC, lambda_ridge=1.0, lambda_graph=0.01, max_iter=200)
+            X, SC, lambda_ridge=1.0, lambda_graph=0.01)
         EC_strong_graph = connectivity.graphnet_effective_connectivity(
-            X, SC, lambda_ridge=1.0, lambda_graph=50.0, max_iter=200)
+            X, SC, lambda_ridge=1.0, lambda_graph=50.0)
 
         mask = ~np.eye(N, dtype=bool)
         corr_weak = np.corrcoef(np.abs(EC_weak_graph[mask]), SC[mask])[0, 1]
         corr_strong = np.corrcoef(np.abs(EC_strong_graph[mask]), SC[mask])[0, 1]
         assert corr_strong > corr_weak
 
-    def test_convergence_within_max_iter_for_well_conditioned_problem(self):
-        """A well-conditioned, small problem should converge (not hit
-        max_iter without stabilizing) -- checked indirectly by confirming
-        the result is stable under a further increase in max_iter."""
+    def test_is_the_exact_minimizer(self):
+        """The returned operator zeroes the gradient of the GraphNet objective
+        ||Y - A X||^2 + lr ||A||^2 + lg tr(A L A^T), and a perturbation
+        raises the objective."""
         rng = np.random.default_rng(3)
         N, T = 5, 200
         X = rng.normal(0, 1, (N, T))
         SC = rng.uniform(0, 1, (N, N))
         SC = (SC + SC.T) / 2
-        EC_200 = connectivity.graphnet_effective_connectivity(X, SC, max_iter=200)
-        EC_500 = connectivity.graphnet_effective_connectivity(X, SC, max_iter=500)
-        assert np.allclose(EC_200, EC_500, atol=1e-3)
+        lr, lg = 1.0, 2.0
+        A = connectivity.graphnet_effective_connectivity(X, SC, lambda_ridge=lr, lambda_graph=lg)
+        Xt, Y = X[:, :-1], X[:, 1:]
+        L = connectivity.graph_laplacian(SC, normalised=True)
+        grad = -2 * (Y - A @ Xt) @ Xt.T + 2 * lr * A + 2 * lg * A @ L
+        assert np.max(np.abs(grad)) < 1e-8
+        J = lambda M: (np.sum((Y - M @ Xt) ** 2) + lr * np.sum(M ** 2)
+                       + lg * np.trace(M @ L @ M.T))
+        assert J(A + 1e-3 * rng.normal(size=A.shape)) > J(A)
+
+    def test_zero_graph_weight_is_ridge(self):
+        rng = np.random.default_rng(5)
+        N, T = 4, 120
+        X = rng.normal(0, 1, (N, T))
+        SC = rng.uniform(0, 1, (N, N))
+        SC = (SC + SC.T) / 2
+        A = connectivity.graphnet_effective_connectivity(X, SC, lambda_ridge=1.0, lambda_graph=0.0)
+        R = connectivity.ridge_effective_connectivity(X, alpha=1.0)
+        assert np.allclose(A, R, atol=1e-8)
+
+
+class TestStandardizeTimeseries:
+    def test_zero_mean_unit_variance(self):
+        rng = np.random.default_rng(6)
+        X = rng.normal(5, 3, (4, 300)) * np.arange(1, 5)[:, None]
+        Z = connectivity.standardize_timeseries(X)
+        assert np.allclose(Z.mean(axis=1), 0, atol=1e-12)
+        assert np.allclose(Z.std(axis=1, ddof=1), 1, atol=1e-12)
+
+    def test_constant_region_rejected(self):
+        X = np.ones((3, 50))
+        with pytest.raises(ValueError):
+            connectivity.standardize_timeseries(X)
 
 
 # ---------------------------------------------------------------------
@@ -276,13 +303,13 @@ class TestBlockBootstrapEC:
 
     def test_defaults_to_graphnet_when_ec_func_not_given(self):
         """Confirms the None-defaults-to-graphnet behavior actually
-        happens, using a tiny n_boot/max_iter to keep it fast."""
+        happens, using a tiny n_boot to keep it fast."""
         rng = np.random.default_rng(4)
         N, T = 3, 60
         X = rng.normal(0, 1, (N, T))
         SC = rng.uniform(0, 1, (N, N))
         EC_boot = connectivity.block_bootstrap_ec(
-            X, SC, n_boot=2, block_length=15, seed=0, max_iter=30)
+            X, SC, n_boot=2, block_length=15, seed=0)
         assert EC_boot.shape == (2, N, N)
         assert np.all(np.isfinite(EC_boot))
 

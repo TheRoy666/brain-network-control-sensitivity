@@ -4,7 +4,8 @@ The paper asks three questions in sequence, then reports exploratory clinical co
 
 ```
 00 data ──► 01 operator ──► 02 uncertainty ──► 03 linearization ──► 04 nonlinear control
-                 │                                                        
+                 │                 │
+                 │                 └──────────────► 06 model checks (supplementary)
                  └──────────────────────────────► 05 clinical (exploratory)
 ```
 
@@ -19,6 +20,7 @@ Each stage only needs the data and the stage outputs to its left.
 | Regional timeseries (ADNI) and post-processing QC | `extract_timeseries.py`, `qc_postproc.py` | `R/cohort/adni_qc.csv` |
 | Structural connectomes: ADNI (MRtrix3, SIFT2) and HCP | `build_connectomes.sh`, `qc_connectomes.py`, `SCMatrixExtractor.py` | connectomes (not deposited) |
 | HCP head motion, mean framewise displacement per subject | — | `R/cohort/hcp_head_motion.csv` |
+| Every regional timeseries standardized to zero mean and unit variance (ddof 1) over the full recording, before any operator is estimated | `standardize_timeseries.py` (`nctsens.standardize_timeseries`) | standardized timeseries (not deposited) |
 
 Cohorts and acquisition: **Table 1** (`tables/check_tables.py`); regions against timepoints per arm, and the three parcellations: **Figure S2**. Cohort numbers in the text: `P/00_preprocessing/reported_values.py`.
 
@@ -28,12 +30,12 @@ Cohorts and acquisition: **Table 1** (`tables/check_tables.py`); regions against
 
 | claim | scripts (`P/01_operator_divergence/`) | results (`R/01_operator_divergence/`) | display |
 |---|---|---|---|
-| FC- and EC-based energies differ by median factors of 3 to 65 across cohorts; per-cohort native-length energies | `run_hcp_aud_batch.py`, `run_adni_nctn_batch.py`, `run_unam_nctn_batch.py` | `R/05_clinical/*teleportation*`, `*results*` | text |
+| FC- and EC-based energies differ by median factors of 3.07 (HCP) to 6.01 (epilepsy) and 7.97–9.09 (ADNI); per-cohort native-length energies | `run_hcp_aud_batch.py`, `run_adni_nctn_batch.py`, `run_unam_nctn_batch.py` | `R/05_clinical/*teleportation*`, `*results*` | text |
 | Both transition directions, spectral radii 0.80 and 0.95, and symmetrized EC with and without renormalization, recomputed with one script for all cohorts | `operator_divergence_both_directions.py` | `directions_*.csv`, `directions_ext_*.csv`, `directions_ext2_*.csv` | **Figure 1b–c**; Supplementary S8 |
-| Truncating HCP from 4800 to 600 timepoints raises the ratio from 3.2 to 15.0, and to 9.3 with the states held fixed; subsampling to ADNI's sampling rate | `build_truncation_ladder.py`, `operator_divergence_vs_length.py`, `compare_frozen_vs_published.py` | `operator_divergence_vs_length_*.csv`, `operator_divergence_frozen_states_HCP.csv`, `operator_divergence_stride_HCP.csv` | **Figure 1d**, **Table S1** |
+| Truncating HCP from 4800 to 600 timepoints raises the ratio from 3.07 to 11.24, and to 7.27 with the states held fixed (66% of the log-scale rise); subsampling to 200 timepoints gives 9.90 | `build_truncation_ladder.py`, `operator_divergence_vs_length.py`, `compare_frozen_vs_published.py` | `operator_divergence_vs_length_*.csv`, `operator_divergence_frozen_states_HCP.csv`, `operator_divergence_stride_HCP.csv` | **Figure 1d**, **Table S1** |
 | Within ADNI, the ratio by scanner manufacturer | as above | `directions_ADNI-400.csv` with `R/05_clinical/adni_results_400.csv` and `R/cohort/adni_qc.csv` | **Figure 1e** |
 | Finite-horizon energy exceeds the infinite-horizon estimate at short horizons | `run_hcp_aud_batch.py`, `run_adni_nctn_batch.py` | `R/05_clinical/adni_finite_vs_infinite_*.csv` (HCP not deposited) | text |
-| Incoming and outgoing strength inversely related in HCP and epilepsy, not in ADNI (eight subjects per cohort; estimator before its convergence fix) | `manjunatha_hub_asymmetry_check.py` | `in_out_strength_*.csv` | text |
+| Incoming and outgoing strength inversely related in HCP and epilepsy, not in ADNI (all participants, standardized signals), compared with what standardization and estimation alone produce on a simulated network | `P/06_model_checks/penalty_cross_validation.py`, `signal_scaling_comparison.py` | `R/06_model_checks/penalty_cv_summary.txt`, `signal_scaling_comparison.csv` | text |
 | On a simulated feedforward chain, whether a symmetric operator raises or lowers minimum energy depends on how it is built and scaled | `synthetic_chain_operator_check.py` | printed | text |
 
 ## 02 · Estimation uncertainty and driver rankings
@@ -43,17 +45,16 @@ Cohorts and acquisition: **Table 1** (`tables/check_tables.py`); regions against
 | claim | scripts (`P/02_ec_uncertainty/`) | results (`R/02_ec_uncertainty/`) | display |
 |---|---|---|---|
 | Bootstrap EC ensembles: 200 moving-block resamples per subject, saved for rescoring | `run_ec_bootstrap_batch.py`, `compute_and_save_ec_matrices.py` | ensembles stay with the data | — |
-| Receiver and driver rankings are largely opposite for directed operators | `compare_ctrl_definitions.py` | `ctrl_definition_comparison_*.csv` (`rho_package_vs_gu`) | **Figure 2e** |
+| Receiver and driver rankings disagree in ADNI (median ρ −0.09 and −0.25) and largely agree in standardized HCP (0.93); without standardization HCP runs largely opposite (Supplementary S10) | `compare_ctrl_definitions.py` | `ctrl_definition_comparison_*.csv` (`rho_package_vs_gu`) | **Figure 2e** |
 | nctpy 1.1.0 behaves like the receiver ranking on directed operators; 1.2.0 like the driver ranking | `nctpy_definition_check.py` | printed | text, Methods |
-| Driver rankings are stable in HCP (τ = 0.88; 3.3 of 5 top regions shared) and not in ADNI (τ = 0.33–0.37; 0.4 of 5), with no overlap between cohorts | `compare_ctrl_definitions.py` | `ctrl_definition_comparison_*.csv` (`tau_gu`, `jaccard_gu`) | **Figure 2c–d** |
+| Driver rankings are more stable in HCP (τ = 0.796; 3.44 of 5 top regions shared) than in ADNI (τ = 0.329–0.371; 0.35–0.36 of 5), with no overlap between cohorts | `compare_ctrl_definitions.py` | `ctrl_definition_comparison_*.csv` (`tau_gu`, `jaccard_gu`) | **Figure 2c–d** |
 | HCP interval allowing for twin clustering | `twin_clustered_bootstrap.py` | `twin_clustered_ci_HCP_driver.csv` (and `_receiver.csv`) | text |
 | Truncating HCP to ADNI's timepoints per region reproduces the instability of its top regions | `sensitivity_vs_ntr_dual.py`, `compare_ntr_rerun.py` | `ntr_*.csv` | **Figure 2f**; S8 |
 | Where the drivers are: how often each region is a top-five driver for the median-τ subject of each arm; where EC sends and receives: out-strength minus in-strength averaged over subjects | `brain_maps.py` | `brain_maps/*.csv` | **Figure 2g–h**, **Figure 1f** |
-| Penalty weights barely move HCP and strongly move ADNI | `graphnet_sensitivity.py`, `compare_sweep_rerun.py` | `graphnet_sensitivity_*.csv` | **Figure 3b–c**, **Table S2** |
+| Penalty weights move HCP slightly (median within-subject change 0.016) and ADNI strongly (spreads 0.31 and 0.35) | `graphnet_sensitivity.py`, `compare_sweep_rerun.py` | `graphnet_sensitivity_*.csv` | **Figure 3b–c**, **Table S2** |
 | Block length affects the two rankings differently | `bootstrap_block_length.py` | `block_length_*.csv` | **Figure 3d**, **Table S3** |
-| Receiver-ranking stability rises with head motion in HCP and ADNI-400; driver-ranking stability does not | `hcp_motion_vs_tau.py`, `adni_quality_vs_taustability.py` | `ctrl_definition_comparison_*.csv` with `R/cohort/*` | **Figure S1** (Supplementary S5) |
+| Receiver-ranking stability rises with head motion in ADNI-400 (ρ 0.43) and falls weakly with it in HCP (ρ −0.22); driver-ranking stability does not | `hcp_motion_vs_tau.py`, `adni_quality_vs_taustability.py` | `ctrl_definition_comparison_*.csv` with `R/cohort/*` | **Figure S1** (Supplementary S5) |
 | Coefficient of variation falls with connection strength, as in Frässle and Stephan (2022) | `frassle_stephan_cross_check.py` | `frassle_stephan_*.csv` | Supplementary Methods |
-| Estimator settings: convergence tested after the update, up to 3000 iterations | `estimator_convergence/` | printed | Methods |
 
 ## 03 · Validity of the linearization
 
@@ -96,11 +97,25 @@ Cohorts and acquisition: **Table 1** (`tables/check_tables.py`); regions against
 | Seizure-focus lateralization and energy barrier in epilepsy | `run_unam_nctn_batch.py`, `P/05_clinical/tle_lateralization_test.py`, `energy_barrier_analysis.py`; checks in `lateralization_checks/` | `unam_*` | S1 |
 | Minimum detectable effects | two-sample t-test power (statsmodels), in `P/05_clinical/reported_values.py` | — | S3 |
 
+## 06 · Model checks
+
+*Supplementary Sections S8 (normalization), S9, S10 and S11; Supplementary Tables S4 and S5*
+
+| claim | scripts (`P/06_model_checks/`) | results (`R/06_model_checks/`) | display |
+|---|---|---|---|
+| Every operator is the exact GraphNet minimizer; the iterative solver of the original submission stopped after one iteration in HCP and epilepsy and at its 3000-iteration cap in ADNI, and ended 0.18 from the minimizer in epilepsy | `ar_order_and_residuals.py`, `checks_common.py` | `original_solver_convergence.csv`, `ar_order_*.csv` | Supplementary S9 |
+| One exact fit takes 0.02–0.07 s at 400–450 regions | `fit_cost.py` | `fit_cost_summary.txt` | Supplementary S9 |
+| Regional signal scaling: the undemeaned epilepsy signals had dominated the original epilepsy results (FC/EC 65.4, 6.01 after standardization); in HCP standardization changes energy ratios by at most 14% | `signal_scale_diagnostic.py`, `signal_scaling_comparison.py` | `signal_scaling_comparison.csv` | Supplementary S10 |
+| First order predicts held-out data better than second and third in HCP and epilepsy; residual autocorrelation | `ar_order_and_residuals.py` | `ar_order_*.csv` | **Table S5**; Supplementary S11 |
+| Penalty selection by blocked cross-validation, and the bootstrap at the selected settings | `penalty_cross_validation.py` | `penalty_cv_summary.txt`, `penalty_bootstrap_summary.txt` | Supplementary S11 |
+| Three operator normalizations | `operator_normalizations.py` | `operator_normalizations_summary.txt` | **Table S4**; Supplementary S8 |
+
 ## Checking the numbers
 
 | what | script | inputs |
 |---|---|---|
 | every number in the text, stage by stage | `P/<stage>/reported_values.py` (`make values`) | `results/` |
 | Table 1, Tables S1–S3, cell by cell | `tables/check_tables.py` (`make tables`) | `results/`; Table 1 constants from the source datasets |
+| Tables S4 and S5, cell by cell | `P/06_model_checks/reported_values.py` (`make values`) | `results/06_model_checks/` |
 
 Each `reported_values.py` prints the recomputed value beside the printed one, and lists at the end the values that need data not deposited here, with the script that prints them. The figures were drawn from the same files and are not part of this repository.

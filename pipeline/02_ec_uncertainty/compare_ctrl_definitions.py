@@ -11,7 +11,7 @@ differ for directed EC:
 
   package  physics.average_controllability = diag( sum_t A^t (A^t)^T )
            row-based: how strongly region j is REACHED by the network.
-           This is what every published rank-stability result used.
+           This is what every reported rank-stability result used.
   gu       Gu et al. (2015): trace of the Gramian with input at j alone,
            sum_t ||A^t e_j||^2 = diag( sum_t (A^t)^T A^t )
            column-based: how strongly an input AT region j spreads.
@@ -29,8 +29,8 @@ way for each.
 SANITY GATE (per subject)
 -------------------------
 The package definition must reproduce the stored kendall_tau_mean and
-jaccard_topk_mean from the published bootstrap results. If it does not,
-the ensemble on disk is not the one behind the published numbers, and that
+jaccard_topk_mean from the reported bootstrap results. If it does not,
+the ensemble on disk is not the one behind the reported numbers, and that
 subject is flagged. The summary refuses to interpret a cohort with any
 gate failure.
 
@@ -82,7 +82,7 @@ import numpy as np
 import pandas as pd
 
 # works both as the neurosim package and from a flat Scripts/ directory,
-# as the published frozen-state run used
+# as the reported frozen-state run used
 physics = driver_node_rank_stability = None
 
 
@@ -218,9 +218,9 @@ def cmd_summarise(a):
     for lab, d in D.items():
         noref = d[d.stored_tau.isna()] if "stored_tau" in d else d.iloc[0:0]
         if len(noref):
-            print(f"  {lab}: {len(noref)} subject(s) with no published result "
+            print(f"  {lab}: {len(noref)} subject(s) with no reported result "
                   f"({', '.join(noref.subject_id.astype(str))}) — excluded; they were not "
-                  "in the published analysis, so there is nothing to reproduce")
+                  "in the reported analysis, so there is nothing to reproduce")
             d = D[lab] = d[d.stored_tau.notna()]
         g = int(d.gate_pass.sum())
         print(f"  {lab:10s} n={len(d):3d}  gate {g}/{len(d)}   "
@@ -232,7 +232,7 @@ def cmd_summarise(a):
             bad.append(lab)
     if bad:
         print(f"\n  ** gate failures in {bad}: those subjects' ensembles do not reproduce the "
-              "published results. Resolve before interpreting. **")
+              "reported results. Resolve before interpreting. **")
     print("\nREADING RULE (fixed 2026-09-29)\n")
     hi = D.get(a.high)
     for low in a.low:

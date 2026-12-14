@@ -2,38 +2,21 @@
 """
 Does head motion predict bootstrap rank stability within HCP?
 
-WHY THIS SCRIPT EXISTS
-----------------------
-The within-HCP motion result reported in the manuscript (Spearman
-rho = +0.17, p = 0.008, n = 238) was originally computed interactively
-and never written to a script. The number is in the paper; the code that
-produced it was not in the repository. This file reconstructs the
-analysis so the result is reproducible from the deposited data.
+WHAT IT COMPUTES
+----------------
+Within HCP, the Spearman correlation between each subject's mean framewise
+displacement and the mean pairwise Kendall's tau of their bootstrap
+rankings (Section 2.7, Supplementary Figure S1), over all subjects and
+with the tails of tau trimmed. HCP is single-site and single-scanner, so
+no scanner covariate is needed; in ADNI, manufacturer is controlled
+separately. Pass --tau-col to choose the ranking (receiver: mean_tau;
+driver: mean_tau_gu). The values in the paper are recomputed from the
+deposited results by reported_values.py.
 
-Anyone re-running it should expect the published value. If they do not
-get it, the discrepancy matters more than the original number.
-
-THE ANALYSIS
-------------
-Within cohort, correlate each subject's mean framewise displacement
-against the mean pairwise Kendall's tau of their bootstrap driver-node
-rankings. HCP is single-site and single-scanner, so no scanner covariate
-is available or needed; that is the reason this cohort is worth testing
-separately from ADNI, where manufacturer must be controlled.
-
-The direction of interest is POSITIVE. If more motion predicts HIGHER
-rank stability, reproducibility cannot be read as evidence that the
-ranking is correct, which is the claim the manuscript makes.
-
-TWO CAUTIONS CARRIED FROM THE ORIGINAL ANALYSIS
------------------------------------------------
-**The HCP relationship is real but fragile.** It does not survive
-trimming the tails of the tau distribution. That is reported here rather
-than omitted, and it has a quantified explanation: HCP's tau is
-compressed near its ceiling, with a coefficient of variation around
-0.016 against ADNI's 0.578, and a compressed outcome attenuates any
-correlation with it. The script computes both the full and trimmed
-estimates so the fragility is visible.
+CAUTIONS
+--------
+**HCP's tau is compressed near its ceiling**, so any correlation with it
+is attenuated, more so after trimming; both estimates are printed.
 
 **Absolute framewise displacement is NOT comparable across cohorts.**
 HCP's median mean-FD is roughly 0.75 against ADNI's 0.15, but these are
@@ -139,19 +122,12 @@ def main():
             print(f"\n  TRIMMED ({args.trim:.0%} from each tail of tau, "
                   f"n = {len(t)}):")
             print(f"    Spearman rho = {rho_t:+.4f}   p = {p_t:.3f}")
-            print("    The relationship is expected to weaken here. HCP's tau")
-            print("    is compressed near its ceiling, and trimming a")
-            print("    compressed outcome attenuates any correlation with it.")
-            print("    Report the direction as replicating and the effect as")
-            print("    robust only where the outcome has room to vary.")
             rows.append(dict(analysis=f"trimmed_{args.trim}", n=len(t),
                              spearman_rho=rho_t, spearman_p=p_t,
                              pearson_r=np.nan, pearson_p=np.nan,
                              tau_cv=t[tau_col].std() / t[tau_col].mean()))
 
     pd.DataFrame(rows).to_csv(args.out, index=False)
-    print("\n  Published values for comparison: rho = +0.17, p = 0.008,")
-    print("  n = 238 full; rho = +0.10, p = 0.14 trimmed.")
     print(f"\nSaved to {args.out}")
 
 

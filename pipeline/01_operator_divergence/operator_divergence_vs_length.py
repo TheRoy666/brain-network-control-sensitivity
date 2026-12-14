@@ -88,7 +88,7 @@ try:                                    # repository layout
                                        functional_connectivity)
     from nctsens.physics import minimum_energy, normalise_matrix
     from nctsens.loader import from_arrays, load_connectome
-except ImportError:                     # flat layout, as the published run used
+except ImportError:                     # flat layout, as the deposited run used
     from nctsens.connectivity import (graphnet_effective_connectivity,
                               functional_connectivity)
     from nctsens.physics import minimum_energy, normalise_matrix
@@ -97,7 +97,7 @@ except ImportError:                     # flat layout, as the published run used
 TARGET_RHO = 0.9   # matches --target-rho default in run_hcp_aud_batch.py.
                    # An earlier version used 0.95, which rescales both
                    # operators differently and makes the energies
-                   # incomparable with the published ratios.
+                   # incomparable with the reported ratios.
 HORIZON = 10
 
 
@@ -111,7 +111,7 @@ def define_states(X):
     This must match the batch script exactly. An earlier version of this
     file used a mean-plus-or-minus-one-standard-deviation contrast, which
     is a different transition entirely and would have produced energies
-    not comparable with the published ratios.
+    not comparable with the reported ratios.
 
     States are recomputed per truncation length rather than carried over
     from the full series, so that no information from timepoints the
@@ -134,7 +134,7 @@ def orient(X_raw, n_nodes):
     Never compare dimensions: a size heuristic silently transposes
     whenever timepoints fall below regions, which is exactly the regime
     this script truncates into. This is the fix Rhi applied before the
-    published run; an earlier version of this file lacked it.
+    deposited run; an earlier version of this file lacked it.
     """
     if X_raw.shape[0] == n_nodes:
         return X_raw
@@ -226,7 +226,7 @@ def main():
                     help="Compute the two states ONCE from the full recording "
                          "and reuse them at every length, so only the operator "
                          "estimate varies. Default off reproduces the "
-                         "published run, where states are recomputed.")
+                         "deposited run, where states are recomputed.")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 

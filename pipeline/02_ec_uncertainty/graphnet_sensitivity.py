@@ -90,7 +90,7 @@ from nctsens.loader import from_arrays, load_connectome
 # roughly 50,000 EC estimates per cohort, which measured at 4-7 s each is
 # 60-100 CPU-hours. That is not worth spending to answer a yes/no.
 #
-# Three decades spanning the published value, plus lambda_graph = 0 which
+# Three decades spanning the reported value, plus lambda_graph = 0 which
 # removes the structural prior entirely, is enough to detect a recoverable
 # setting. Widen with --lambda-ridge / --lambda-graph / --lags if any
 # corner looks interesting.
@@ -105,7 +105,7 @@ TARGET_RHO = 0.9
 # definitions. The package's average_controllability is row-based (ranks
 # regions most easily driven); Gu et al. (2015) is column-based (ranks
 # regions that drive). They coincide for symmetric matrices only. The
-# package columns are unchanged, so they must reproduce the published run.
+# package columns are unchanged, so they must reproduce the deposited run.
 from scipy.linalg import solve_discrete_lyapunov
 
 
@@ -340,7 +340,7 @@ def main():
 
     pub = ok[(ok.lambda_ridge == 1.0) & (ok.lambda_graph == 1.0) & (ok.lag == 1)]
     if len(pub):
-        print(f"\n  PUBLISHED SETTING (1.0, 1.0, lag 1): "
+        print(f"\n  REPORTED SETTING (1.0, 1.0, lag 1): "
               f"median tau {pub.mean_tau.median():.4f}   n = {len(pub)}")
 
     print(f"\n  ACROSS THE WHOLE GRID: median tau "
@@ -373,9 +373,9 @@ def main():
     print(f"  best setting: ridge {bi[0]}, graph {bi[1]}, lag {bi[2]} "
           f"-> median tau {best.max():.4f}")
     if len(pub):
-        print(f"  published setting                       "
+        print(f"  reported setting                       "
               f"-> median tau {pub.mean_tau.median():.4f}")
-        print(f"  best minus published: {best.max() - pub.mean_tau.median():+.4f}")
+        print(f"  best minus reported: {best.max() - pub.mean_tau.median():+.4f}")
     print("\n  Read this against the cohort's headline value. If tau stays low")
     print("  across the entire grid, the dichotomy is a property of the data")
     print("  regime. If any setting recovers substantial rank stability, the")

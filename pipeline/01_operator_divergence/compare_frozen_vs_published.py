@@ -5,7 +5,7 @@ shorter recordings once the brain states are held fixed?
 
 WHY THIS RUN EXISTS
 -------------------
-The published truncation analysis recomputed the two states from each
+The reported truncation analysis recomputed the two states from each
 truncated recording. It therefore changed two things at once: the
 operator estimates AND the transition being evaluated. Every reviewer
 identified this. The frozen-state run holds the states at their
@@ -14,7 +14,7 @@ full-length values so that only the operator estimates change with T.
 DECISION RULE — FIXED BEFORE THE RESULT EXISTS (2026-09-29)
 -----------------------------------------------------------
 Let R(T) be the median FC/EC energy ratio at T timepoints. The share of
-the published rise that survives freezing the states is
+the reported rise that survives freezing the states is
 
       S = log( R_frozen(600) / R_frozen(4800) )
           / log( R_published(600) / R_published(4800) )
@@ -25,7 +25,7 @@ on the log scale, because the ratio is multiplicative. Then:
               quality" claim stands, now isolated, and is STRONGER.
   0.25 - 0.75 both matter. Restate: shorter recordings change both the
               operator estimates and the transition, each contributing.
-  S <  0.25   the published rise was mostly the states moving. Restate:
+  S <  0.25   the reported rise was mostly the states moving. Restate:
               recording length changes which transition is evaluated;
               operator estimation accounts for little of the rise.
 
@@ -37,7 +37,7 @@ SANITY GATE
 -----------
 At full length the frozen and recomputed states are the same states, and
 the estimator is deterministic. So at T = 4800 the frozen run must
-reproduce the published per-subject ratios to floating-point precision.
+reproduce the reported per-subject ratios to floating-point precision.
 If it does not, the two runs used different inputs or settings, and the
 comparison is void. The script stops.
 
@@ -83,10 +83,10 @@ def main():
     F = f.pivot_table(index="subject_id", columns="T_effective", values="teleport_ratio")
     common = P.index.intersection(F.index)
     P, F = P.loc[common], F.loc[common]
-    print(f"subjects in both runs: {len(common)} (published {len(p.subject_id.unique())}, "
+    print(f"subjects in both runs: {len(common)} (reported {len(p.subject_id.unique())}, "
           f"frozen {len(f.subject_id.unique())})")
 
-    print("\nSANITY GATE — full length must match the published run exactly")
+    print("\nSANITY GATE — full length must match the deposited run exactly")
     d = (P[T_FULL] - F[T_FULL]).abs() / P[T_FULL].abs()
     print(f"  max relative difference at T={T_FULL}: {d.max():.2e}")
     if d.max() > 1e-9:
@@ -96,7 +96,7 @@ def main():
         sys.exit(1)
     print("  pass — same inputs, same settings")
 
-    print(f"\n  {'T':>6} {'published':>10} {'frozen':>10}   frozen vs published, paired")
+    print(f"\n  {'T':>6} {'reported':>10} {'frozen':>10}   frozen vs reported, paired")
     for T in sorted(P.columns, reverse=True):
         if T not in F.columns:
             continue
@@ -112,7 +112,7 @@ def main():
         print(line)
 
     rise_pub = P[T_SHORT] / P[T_FULL]; rise_frz = F[T_SHORT] / F[T_FULL]
-    print(f"\n  rise {T_FULL}->{T_SHORT}: published {rise_pub.median():.2f}x "
+    print(f"\n  rise {T_FULL}->{T_SHORT}: reported {rise_pub.median():.2f}x "
           f"(rose in {(rise_pub > 1).mean():.0%}), frozen {rise_frz.median():.2f}x "
           f"(rose in {(rise_frz > 1).mean():.0%})")
 

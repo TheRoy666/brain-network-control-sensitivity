@@ -31,7 +31,7 @@ top-5 Jaccard are computed as in compare_ctrl_definitions.py.
 CHECK. `drivers` recomputes the chosen subject's top-5 Jaccard and stops
 unless it equals the value in the per-subject driver results
 (ctrl_definition_comparison_<cohort>.csv, column jaccard_gu) to 1e-9: the
-ensemble on disk and this code are the ones behind the published values.
+ensemble on disk and this code are the ones behind the reported values.
 With an even number of subjects the median can fall midway between two, and
 the first in file order is taken. reported_values.py repeats the comparison
 from the deposited files.
@@ -147,7 +147,7 @@ def cmd_drivers(a):
     print(f"  CHECK  top-5 Jaccard recomputed {r['jaccard']:.10f}   reference {row.jaccard_gu:.10f}")
     if abs(r["jaccard"] - row.jaccard_gu) > 1e-9:
         sys.exit("  STOP: does not match the reference. The ensemble on disk, or the cohort label, "
-                 "is not the one behind the published values.")
+                 "is not the one behind the reported values.")
     print(f"  CHECK  passed. Kendall tau {r['tau']:.4f} (reference {row.tau_gu:.4f}); "
           f"mean top-5 regions shared by a pair of resamples {r['shared'].mean():.2f} of {TOP_K}")
     os.makedirs(a.out, exist_ok=True)
