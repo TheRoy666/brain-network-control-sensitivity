@@ -27,7 +27,7 @@ harmonize     controls-only site harmonization
 clinical      cohort pipelines, group contrasts and effect sizes
 """
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 __license__ = "Apache-2.0"
 
 from nctsens.physics import (

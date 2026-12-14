@@ -5,8 +5,9 @@ symmetric operators on a simulated feedforward chain, whose true direction of
 influence is known (Results 2.1).
 
 Each chain, region 1 -> 2 -> ... -> n with weight 0.85 and noise 0.1, is
-simulated for 8000 timepoints and processed as the cohorts are (Methods 4.5,
-4.6): a directed autoregressive estimate (ridge weight 1; the chain has no
+simulated for 8000 timepoints and processed as the cohorts are (Methods 4.3,
+4.5, 4.6): each region standardized to zero mean and unit variance, then a
+directed autoregressive estimate (ridge weight 1; the chain has no
 structural connectome, so the structural-prior term is absent), the functional
 operator (Pearson correlation after detrending, zero diagonal), and the
 symmetrized estimate (A + A')/2, each rescaled to spectral radius 0.9; input at
@@ -25,7 +26,8 @@ import argparse
 
 import numpy as np
 
-from nctsens.connectivity import functional_connectivity, ridge_effective_connectivity, simulate_feedforward_network
+from nctsens.connectivity import (functional_connectivity, ridge_effective_connectivity, simulate_feedforward_network,
+                                  standardize_timeseries)
 from nctsens.physics import minimum_energy, normalise_matrix
 
 LENGTHS = (3, 5, 10, 20)
@@ -47,6 +49,7 @@ def ratio(other, directed, x0, xT, horizon):
 
 def operators(n, seed):
     X, A = simulate_feedforward_network(n_nodes=n, n_timepoints=8000, causal_weight=0.85, noise_std=0.1, seed=seed)
+    X = standardize_timeseries(X)
     ec = ridge_effective_connectivity(X, alpha=1.0)
     ops = {"directed": normalise_matrix(ec, target_rho=0.9),
            "functional": normalise_matrix(functional_connectivity(X), target_rho=0.9),

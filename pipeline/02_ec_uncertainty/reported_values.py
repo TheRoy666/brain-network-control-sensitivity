@@ -145,8 +145,13 @@ def main():
     rep.check("largest single ADNI cell", adni_cells.mean_tau_gu.max(), 0.541)
     rep.check("least stable HCP participant", c["HCP"].tau_gu.min(), 0.703)
     best = max(G[k].groupby(["lambda_ridge", "lambda_graph"]).mean_tau_gu.median().max() for k in ("ADNI-400", "ADNI-450"))
-    rep.check("S8 HCP over ADNI at ADNI's most favourable setting (fold)",
-              G["HCP"].groupby(["lambda_ridge", "lambda_graph"]).mean_tau_gu.median().loc[(1.0, 1.0)] / best, 1.7)
+    for k, v in (("ADNI-450", 1.7), ("ADNI-400", 1.9)):
+        rep.check(f"S8 HCP over {k} at {k}'s most favourable setting (fold)",
+                  G["HCP"].groupby(["lambda_ridge", "lambda_graph"]).mean_tau_gu.median().loc[(1.0, 1.0)]
+                  / G[k].groupby(["lambda_ridge", "lambda_graph"]).mean_tau_gu.median().max(), v)
+    for k, v in (("ADNI-400", 0.346), ("ADNI-450", 0.389)):
+        rep.check(f"2.6 {k}: strongest ridge with the strongest structural prior lowers stability again",
+                  G[k].groupby(["lambda_ridge", "lambda_graph"]).mean_tau_gu.median().loc[(100.0, 100.0)], v)
     hp = G["HCP"].pivot_table(index=["subject_id", "lambda_ridge"], columns="lambda_graph", values="mean_tau_gu")
     hr = G["HCP"].pivot_table(index=["subject_id", "lambda_ridge"], columns="lambda_graph", values="mean_tau")
     rep.check("S8 prior weight 0 vs 1 changes every HCP cell, driver (fraction unchanged)", (hp[0.0] == hp[1.0]).mean(), 0.0, digits=2)
