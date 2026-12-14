@@ -1,44 +1,33 @@
 """
 nctsens.connectivity
 ====================
-Structural-constrained Effective Connectivity estimation.
+Network operators for control analyses: functional connectivity (FC), and
+directed effective connectivity (EC) estimated as a first-order autoregressive
+operator with a structural-connectome prior.
 
-The "Adjacency Matrix Problem"
-------------------------------
-Standard NCT pipelines commit two errors in defining their system operator **A**:
+GraphNet effective connectivity
+-------------------------------
+With X and Y the regional signals at times t and t + lag (each region
+standardized to zero mean and unit variance beforehand; see
+``standardize_timeseries``), the estimate is the minimizer of
 
-1. **Functional Connectivity (FC):** Using Pearson correlation matrices as **A**.
-   FC is strictly symmetric, implying bidirectional information flow - a physical
-   impossibility for feedforward pathways (sensory->motor, seizure propagation).
-   The resulting control metrics are mathematically valid but biologically
-   meaningless ("Teleportation Error").
+    ||Y - A X||_F^2 + lambda_ridge ||A||_F^2 + lambda_graph tr(A L A^T)
 
-2. **Hard Binary Masking:** Using raw DTI tractography to zero-out connections
-   missing from the structural connectome. This ignores:
-   - Polysynaptic pathways (A->C->B even when A<->B has no direct tract).
-   - False negatives in probabilistic tractography (crossing fibres, long range).
+where L is the normalized Laplacian of the subject's structural connectome
+(Grosenick et al., 2013). The graph term penalizes differences between the
+weights a region receives from structurally connected source regions. Both
+penalties are quadratic, so the minimizer has the closed form
 
-NeuroSim Solution: GraphNet Soft Prior
----------------------------------------
-We implement the **GraphNet** objective (Grosenick et al., 2013):
+    A = Y X^T (X X^T + lambda_ridge I + lambda_graph L)^{-1},
 
-    min_A  ||X_t+1 - A X_t||²_F  +  λ_1 ||A||²_F  +  λ_2 Tr(A^T L_sc A)
-
-where ``L_sc`` is the Graph Laplacian of the **structural** connectome (DTI).
-The Laplacian penalty drives connected pairs (per DTI) to have similar effective
-weights, without hard-zeroing any entry. This is a Bayesian soft prior:
-  • Strong DTI evidence -> small penalty -> EC follows structure.
-  • Weak/absent DTI -> large penalty -> strong functional evidence required.
-
-The objective is convex and solved via proximal gradient descent (FISTA).
+computed exactly by one N x N linear solve (``graphnet_effective_connectivity``).
+A[i, j] is the influence of region j on region i.
 
 References
 ----------
-Grosenick, L., Marshel, J. H., & Deisseroth, K. (2013). Closed-loop and
-    activity-guided optogenetic control. Neuron, 86(1), 106-139.
-Friston, K. J. et al. (2003). Dynamic causal modelling. NeuroImage.
-Srivastava, P. et al. (2020). Models of communication and control for brain
-    networks. PLOS Computational Biology, 16(8), e1007826.
+Grosenick, L., Klingenberg, B., Katovich, K., Knutson, B. & Taylor, J. E.
+    (2013). Interpretable whole-brain prediction analysis with GraphNet.
+    NeuroImage, 72, 304-321.
 """
 
 from __future__ import annotations
@@ -148,89 +137,53 @@ def graph_laplacian(SC: NDArray, normalised: bool = True) -> NDArray:
     return L
 
 
-# GraphNet Effective Connectivity (FISTA solver)
+# Standardization and GraphNet effective connectivity (exact solution)
+
+def standardize_timeseries(X: NDArray, axis: int = 1) -> NDArray:
+    """Each region's signal to zero mean and unit variance (ddof = 1) over the
+    whole recording. Applied to every cohort before any operator is estimated;
+    truncated recordings and bootstrap resamples are taken from the
+    standardized series."""
+    X = np.asarray(X, dtype=float)
+    mu = X.mean(axis=axis, keepdims=True)
+    sd = X.std(axis=axis, ddof=1, keepdims=True)
+    if np.any(sd == 0):
+        raise ValueError("a region has zero variance")
+    return (X - mu) / sd
+
 
 def graphnet_effective_connectivity(
     X: NDArray,
     SC: NDArray,
     lambda_ridge: float = 1.0,
     lambda_graph: float = 1.0,
-    max_iter: int = 3000,
-    tol: float = 1e-6,
     lag: int = 1,
 ) -> NDArray:
-    """Estimate EC with Graph Laplacian regularisation (GraphNet).
+    """GraphNet effective connectivity, the exact minimizer of
 
-    Minimises the objective::
+        ||X_{t+lag} - A X_t||_F^2 + lambda_ridge ||A||_F^2 + lambda_graph tr(A L A^T)
 
-        J(A) = ||X_{t+1} - A X_t||²_F
-               + λ_ridge · ||A||²_F
-               + λ_graph · Tr(A^T L_sc A)
-
-    via **FISTA** (Beck & Teboulle, 2009) - proximal gradient descent with
-    Nesterov momentum. The combined quadratic penalty (Ridge + GraphNet) has
-    closed-form proximal operator, enabling fast convergence.
-
-    CORRECTED (see CHANGELOG): two fixes applied to the original version.
-    (1) max_iter raised from 500 to 3000 -- 500 was insufficient for
-    lower-T/higher-N problems (e.g. ADNI, N=400, T=197), confirmed via
-    direct convergence-trajectory checks showing genuine, still-ongoing
-    convergence at 500 iterations, not a stall. (2) The convergence check
-    was reordered: A is now assigned from A_new BEFORE the tolerance
-    check, not after. The original ordering meant that whenever the loop
-    broke, it returned the value from BEFORE the update that actually
-    satisfied convergence -- for problems that converged in very few
-    iterations (confirmed on HCP and UNAM data), this meant the function
-    silently returned the unmodified ridge-only starting point,
-    regardless of lambda_graph, since the one update that would have
-    incorporated the graph term was computed and then discarded on every
-    call.
+    with L the normalized Laplacian of ``SC``: A = Y X^T (X X^T + lambda_ridge I
+    + lambda_graph L)^{-1}, one N x N linear solve. Cost: O(N^2 T) to form X X^T
+    and O(N^3) for the solve.
 
     Parameters
     ----------
-    X            : (N, T) ndarray - BOLD time series.
-    SC           : (N, N) ndarray - Structural connectome (DTI).
-    lambda_ridge : float          - L2 / Ridge penalty weight.
-    lambda_graph : float          - Graph Laplacian penalty weight.
-    max_iter     : int            - Maximum FISTA iterations.
-    tol          : float          - Convergence tolerance (||ΔA||_F / ||A||_F).
-    lag          : int            - Temporal lag (default=1 TR).
+    X            : (N, T) ndarray - regional signals, standardized.
+    SC           : (N, N) ndarray - structural connectome.
+    lambda_ridge : float          - ridge weight.
+    lambda_graph : float          - structural-prior (graph) weight.
+    lag          : int            - temporal lag (default 1).
 
     Returns
     -------
-    EC : (N, N) ndarray  - GraphNet-regularised effective connectivity.
+    EC : (N, N) ndarray - EC[i, j] is the influence of region j on region i.
     """
     X = np.asarray(X, dtype=float)
-    SC = np.asarray(SC, dtype=float)
-    N, T = X.shape
-    X_t = X[:, :-lag]
-    X_tp1 = X[:, lag:]
-    L = graph_laplacian(SC, normalised=True)
-
-    XXT = X_t @ X_t.T
-    YXT = X_tp1 @ X_t.T
-    Reg = lambda_ridge * np.eye(N) + lambda_graph * L
-
-    # FISTA setup
-    A = ridge_effective_connectivity(X, alpha=lambda_ridge, lag=lag)
-    A_prev = A.copy()
-    t_k = 1.0
-    eigmax_XXT = np.max(np.abs(np.linalg.eigvalsh(XXT)))
-    step = 1.0 / (2.0 * eigmax_XXT + 2.0 * np.max(np.abs(np.linalg.eigvalsh(Reg))) + 1e-8)
-
-    for k in range(max_iter):
-        Y = A + ((t_k - 1) / (t_k + 1)) * (A - A_prev)
-        grad_data = 2.0 * (Y @ XXT - YXT)
-        grad_reg = 2.0 * (Reg @ Y.T).T
-        A_new = Y - step * (grad_data + grad_reg)
-
-        A_prev = A.copy()
-        A = A_new
-        if np.linalg.norm(A - A_prev, 'fro') / (np.linalg.norm(A_prev, 'fro') + 1e-12) < tol:
-            break
-        t_k = (1.0 + np.sqrt(1.0 + 4.0 * t_k**2)) / 2.0
-
-    return A
+    N = X.shape[0]
+    X_t, Y = X[:, :-lag], X[:, lag:]
+    Reg = lambda_ridge * np.eye(N) + lambda_graph * graph_laplacian(SC, normalised=True)
+    return np.linalg.solve(X_t @ X_t.T + Reg, X_t @ Y.T).T
 
 
 # Moving-block bootstrap for EC estimation uncertainty (Path B)
@@ -361,7 +314,7 @@ def driver_node_rank_stability(
     }
 
 
-# Teleportation Error Trial (FC vs EC in NCT) (v3.0 core**)
+# FC versus EC on a simulated feedforward network
 
 def simulate_feedforward_network(
     n_nodes: int = 3,
@@ -373,7 +326,7 @@ def simulate_feedforward_network(
     """Generate ground-truth feedforward time series.
 
     Creates a serial causal chain: Node 0 -> Node 1 -> ... -> Node (n-1).
-    Used to demonstrate the "Teleportation Error" of FC-based NCT.
+    Used to compare FC- and EC-based control where the true influence is directed.
 
     Returns
     -------

@@ -39,39 +39,39 @@ def main():
 
     # ---- 2.1 FC/EC ratio, both directions
     rep.section("2.1 FC versus EC control energy (high-variance -> quiescent, and reverse)")
-    for c, h2q, q2h in (("HCP", 3.22, 4.45), ("ADNI-400", 9.09, 13.48), ("ADNI-450", 7.97, 12.38),
-                        ("epilepsy", 65.4, 66.0)):
+    for c, h2q, q2h in (("HCP", 3.07, 3.84), ("ADNI-400", 9.09, 13.48), ("ADNI-450", 7.97, 12.38),
+                        ("epilepsy", 6.01, 5.99)):
         rep.check(f"{c} median FC/EC, h->q", d[c].ratio_h2q.median(), h2q)
         rep.check(f"{c} median FC/EC, q->h", d[c].ratio_q2h.median(), q2h)
     allh = pd.concat([d[c].ratio_h2q for c in COHORTS])
     rep.check("every participant FC/EC > 1 (h->q), fraction", (allh > 1).mean(), 1.0, digits=2)
-    rep.check("range across participants, min (h->q)", allh.min(), 1.7)
-    rep.check("range across participants, max (h->q)", allh.max(), 189, digits=0)
+    rep.check("range across participants, min (h->q)", allh.min(), 1.8)
+    rep.check("range across participants, max (h->q)", allh.max(), 26, digits=0)
 
     # ---- symmetrized EC at the same spectral radius (0.9)
     rep.section("2.1 Symmetrized EC, (A + A')/2 at the same spectral radius")
-    for c, fold in (("HCP", 2.56), ("ADNI-400", 8.48), ("ADNI-450", 7.72), ("epilepsy", 142)):
+    for c, fold in (("HCP", 2.37), ("ADNI-400", 8.48), ("ADNI-450", 7.72), ("epilepsy", 5.7)):
         s = x1[c].sym_over_ec_h2q_r090
-        rep.check(f"{c} median energy increase, symmetrized/EC", s.median(), fold, digits=2 if fold < 100 else 0)
+        rep.check(f"{c} median energy increase, symmetrized/EC", s.median(), fold)
         rep.check(f"{c} increase in every participant, fraction", (s > 1).mean(), 1.0, digits=2)
     for c in ("ADNI-400", "ADNI-450"):
         sh = 100 * np.median(np.log(x1[c].sym_over_ec_h2q_r090) / np.log(x1[c].fc_over_ec_h2q_r090))
         rep.check(f"{c} share of log FC/EC divergence reproduced (paper: 97-98% in ADNI)", sh, "97-98", kind="range", lo=96.5, hi=98.5)
-    for c, share, col in (("HCP", 81, "h2q"), ("HCP", 88, "q2h")):
+    for c, share, col in (("HCP", 77, "h2q"), ("HCP", 87, "q2h")):
         sym = x1[c][f"sym_over_ec_{col}_r090"]; fc = x1[c][f"fc_over_ec_{col}_r090"]
         rep.check(f"{c} share of log FC/EC divergence reproduced, {col} (%)",
                   100 * np.median(np.log(sym) / np.log(fc)), share, digits=0,
                   note="median over subjects of log(sym/EC) / log(FC/EC)")
-    rep.check("epilepsy symmetrization exceeds the divergence (share > 100%)",
+    rep.check("epilepsy share of log FC/EC divergence reproduced (%)",
               100 * np.median(np.log(x1["epilepsy"].sym_over_ec_h2q_r090) / np.log(x1["epilepsy"].fc_over_ec_h2q_r090)),
-              ">100", kind="gt", ref=100)
+              98, digits=0)
 
     rep.section("S8 Symmetrizing the normalized estimate at fixed scale")
-    for c, rho in (("HCP", 1.5),):
+    for c, rho in (("HCP", 1.4), ("epilepsy", 2.9)):
         rep.check(f"{c} median spectral radius after fixed-scale symmetrization", x2[c].rho_symfixed_r090.median(), rho, digits=1)
-    for c in ("ADNI-400", "ADNI-450", "epilepsy"):
-        rep.check(f"{c} median spectral radius after fixed-scale symmetrization (4.0-5.0)",
-                  x2[c].rho_symfixed_r090.median(), "4.0-5.0", kind="range", lo=3.95, hi=5.05)
+    for c in ("ADNI-400", "ADNI-450"):
+        rep.check(f"{c} median spectral radius after fixed-scale symmetrization (4.5-5.0)",
+                  x2[c].rho_symfixed_r090.median(), "4.5-5.0", kind="range", lo=4.45, hi=5.05)
     for c in COHORTS:
         rep.check(f"{c} fixed-scale symmetrization raises energy, fraction",
                   (x2[c].symfixed_over_ec_h2q_r090 > 1).mean(), 1.0, digits=2)
@@ -79,7 +79,7 @@ def main():
 
     # ---- normalization
     rep.section("2.1 / S8 Spectral radius 0.80 and 0.95")
-    for c, lo, hi in (("HCP", 2.66, 3.47), ("ADNI-400", 6.43, 10.81), ("ADNI-450", 5.64, 9.37), ("epilepsy", 33.1, 163.7)):
+    for c, lo, hi in (("HCP", 2.50, 3.33), ("ADNI-400", 6.43, 10.81), ("ADNI-450", 5.64, 9.37), ("epilepsy", 4.52, 6.56)):
         rep.check(f"{c} median FC/EC (h->q) at radius 0.80", x1[c].fc_over_ec_h2q_r080.median(), lo)
         rep.check(f"{c} median FC/EC (h->q) at radius 0.95", x1[c].fc_over_ec_h2q_r095.median(), hi)
         rep.check(f"{c} every ratio > 1 at 0.80 and 0.95, fraction",
@@ -90,7 +90,10 @@ def main():
     h = x1["HCP"].fc_over_ec_h2q_r095.median() / x1["HCP"].fc_over_ec_h2q_r080.median()
     e = x1["epilepsy"].fc_over_ec_h2q_r095.median() / x1["epilepsy"].fc_over_ec_h2q_r080.median()
     rep.check("3.1 HCP: ratio grows ~30% from 0.80 to 0.95 (%)", 100 * (h - 1), 30, digits=-1, note="about")
-    rep.check("3.1 epilepsy: ratio grows ~fivefold from 0.80 to 0.95", e, 5, digits=0, note="about")
+    rep.check("3.1 epilepsy: ratio grows ~45% from 0.80 to 0.95 (%)", 100 * (e - 1), 45, digits=0, note="about")
+    for c in ("ADNI-400", "ADNI-450"):
+        gr = x1[c].fc_over_ec_h2q_r095.median() / x1[c].fc_over_ec_h2q_r080.median()
+        rep.check(f"3.1 {c}: ratio grows ~70% from 0.80 to 0.95 (%)", 100 * (gr - 1), 70, digits=-1, note="about")
 
     rep.section("3.5 Energy of a move and of its reverse (EC)")
     for c in ("HCP", "ADNI-400", "ADNI-450"):
@@ -99,19 +102,26 @@ def main():
     rep.check("epilepsy median EC energy, h->q over q->h (barely differs)",
               (d["epilepsy"].E_ec_h2q / d["epilepsy"].E_ec_q2h).median(), "~1", kind="range", lo=0.9, hi=1.15)
 
-    # ---- in- versus out-strength of the EC estimate
-    rep.section("2.1 Incoming versus outgoing strength (manjunatha_hub_asymmetry_check.py)")
-    io = {c: pd.read_csv(R(f"01_operator_divergence/in_out_strength_{c}.csv")) for c in COHORTS}
-    for c in COHORTS:
-        rep.check(f"{c}: subjects in the check", len(io[c]), 8, digits=0, note="a subsample, not the full cohort")
+    # ---- in- versus out-strength of the EC estimate (all subjects; model checks)
+    rep.section("2.1 Incoming versus outgoing strength, all subjects (06_model_checks)")
+    sc = pd.read_csv(R("06_model_checks/signal_scaling_comparison.csv"))
+    q = lambda c, name, col: float(sc[(sc.cohort == c) & (sc.quantity == name)][col].iloc[0])
+    for c, v in (("HCP", -0.90), ("epilepsy", -0.56), ("ADNI-400", 0.19), ("ADNI-450", 0.30)):
+        rep.check(f"{c}: median Spearman(in, out), standardized signals",
+                  q(c, "in/out strength Spearman, median", "exact_estimator_standardized"), v)
     for c in ("HCP", "epilepsy"):
-        r = io[c].spearman_rho_in_vs_out_strength
-        rep.check(f"{c}: in- and out-strength inversely related (median Spearman < 0)", r.median() < 0, True,
-                  note=f"median rho {r.median():+.2f}; negative in {(r < 0).sum()} of {len(r)}")
-    for c in ("ADNI-400", "ADNI-450"):
-        r = io[c].spearman_rho_in_vs_out_strength
-        rep.check(f"{c}: no inverse relation (no subject with rho < 0)", bool((r < 0).sum() == 0), True,
-                  note=f"median rho {r.median():+.2f}")
+        rep.check(f"{c}: inverse in every participant, fraction",
+                  q(c, "in/out strength Spearman < 0, fraction", "exact_estimator_standardized"), 1.0, digits=2)
+    for c, v in (("HCP", -0.96), ("epilepsy", -0.61)):
+        rep.check(f"{c}: median Spearman(in, out), signals not standardized",
+                  q(c, "in/out strength Spearman, median", "exact_estimator_unstandardized"), v)
+    import re as _re
+    cv = open(R("06_model_checks/penalty_cv_summary.txt")).read()
+    for c, raw, z in (("HCP", -0.03, -0.41), ("epilepsy", -0.12, -0.40), ("ADNI-400", 0.22, 0.10), ("ADNI-450", 0.31, 0.19)):
+        blk = cv[cv.index(f"E2 {c}:"):]
+        m = _re.search(r"fitted to the simulation without standardization ([+-][\d.]+).*?fitted after per-region z-scoring ([+-][\d.]+)", blk)
+        rep.check(f"{c}: simulated operator without in/out structure, fitted, not standardized", float(m.group(1)), raw)
+        rep.check(f"{c}: the same, standardized", float(m.group(2)), z)
 
     # ---- finite versus infinite horizon (deposited for ADNI)
     rep.section("2.1 Finite- versus infinite-horizon energy (ADNI)")
@@ -128,30 +138,30 @@ def main():
     v = v[v.stride == 1]
     full = v[v.T_effective == 4800].set_index("subject_id").teleport_ratio
     t600 = v[v.T_effective == 600].set_index("subject_id").teleport_ratio
-    rep.check("HCP median FC/EC at 4800", full.median(), 3.22)
-    rep.check("HCP median FC/EC at 600", t600.median(), 15.04)
+    rep.check("HCP median FC/EC at 4800", full.median(), 3.07)
+    rep.check("HCP median FC/EC at 600", t600.median(), 11.24)
     rep.check("increase in every participant, fraction", (t600 / full.reindex(t600.index) > 1).mean(), 1.0, digits=2)
     fz = pd.read_csv(R("01_operator_divergence/operator_divergence_frozen_states_HCP.csv"))
     F = fz.pivot(index="subject_id", columns="T_effective", values="teleport_ratio")   # states held at full length
     P = v.pivot(index="subject_id", columns="T_effective", values="teleport_ratio").reindex(F.index)
-    rep.check("HCP median FC/EC at 600, states held fixed", F[600].median(), 9.32)
+    rep.check("HCP median FC/EC at 600, states held fixed", F[600].median(), 7.27)
     rep.check("fixed: increase in every participant, fraction", (F[600] > F[4800]).mean(), 1.0, digits=2)
     rep.check("share of the log-scale rise preserved with states fixed (%)",
-              100 * np.log(F[600].median() / F[4800].median()) / np.log(P[600].median() / P[4800].median()), 69, digits=0,
-              note="as compare_frozen_vs_published.py; its bootstrap gives the 66-72% interval")
-    rep.check("S8 median fold change, states fixed", (F[600] / F[4800]).median(), 2.88)
-    rep.check("S8 median fold change, states recomputed", (P[600] / P[4800]).median(), 4.75)
+              100 * np.log(F[600].median() / F[4800].median()) / np.log(P[600].median() / P[4800].median()), 66, digits=0,
+              note="as compare_frozen_vs_published.py; its bootstrap gives the 62-70% interval")
+    rep.check("S8 median fold change, states fixed", (F[600] / F[4800]).median(), 2.35)
+    rep.check("S8 median fold change, states recomputed", (P[600] / P[4800]).median(), 3.62)
     rep.check("S8 rise with states fixed, Wilcoxon p (600 against 4800)", stats.wilcoxon(F[600], F[4800]).pvalue, 8.5e-41, kind="sci")
-    rep.check("S8 rise smaller with states fixed, subjects", int((F[600] / F[4800] < P[600] / P[4800]).sum()), 226, digits=0)
+    rep.check("S8 rise smaller with states fixed, subjects", int((F[600] / F[4800] < P[600] / P[4800]).sum()), 229, digits=0)
     rep.check("S8 fold change fixed against recomputed, paired Wilcoxon p", stats.wilcoxon(F[600] / F[4800], P[600] / P[4800]).pvalue,
-              1.4e-39, kind="sci")
+              4.3e-39, kind="sci")
     share = np.log(F[600] / F[4800]) / np.log(P[600] / P[4800])
-    rep.check("S8 more than half of the rise preserved, fraction of subjects (%)", 100 * (share > 0.5).mean(), 90, digits=0)
+    rep.check("S8 more than half of the rise preserved, fraction of subjects (%)", 100 * (share > 0.5).mean(), 80, digits=0)
     st = pd.read_csv(R("01_operator_divergence/operator_divergence_stride_HCP.csv"))
     st200 = st[st.stride == 24]
-    rep.check("subsampled to 200 (every 24th timepoint), median FC/EC", st200.teleport_ratio.median(), 11.92)
+    rep.check("subsampled to 200 (every 24th timepoint), median FC/EC", st200.teleport_ratio.median(), 9.90)
     asym = v.groupby("T_effective").ec_asymmetry.median()
-    rep.check("S8 normalized EC asymmetry, median at 4800", asym.loc[4800], 1.28)
+    rep.check("S8 normalized EC asymmetry, median at 4800", asym.loc[4800], 1.20)
     rep.check("S8 normalized EC asymmetry, median at 600", asym.loc[600], 1.41)
 
     rep.section("2.2 Within ADNI (400 regions): truncation and scanner manufacturer")
@@ -177,7 +187,7 @@ def main():
     rep.check("tSNR ratio, Siemens/Philips median over GE (about five-fold)", ts[["Siemens", "Philips"]].min() / ts["GE"], 5, digits=0)
 
     rep.server_only([
-        ("HCP finite/infinite at T = 1, median 11.7", "pipeline/01_operator_divergence/run_hcp_aud_batch.py (HCP per-subject results are not deposited; see docs/DATA_ACCESS.md)"),
+        ("HCP finite/infinite at T = 1, median 12.4", "pipeline/01_operator_divergence/run_hcp_aud_batch.py (HCP per-subject results are not deposited; see docs/DATA_ACCESS.md)"),
     ])
     synthetic_chains(rep)
     sys.exit(rep.finish())

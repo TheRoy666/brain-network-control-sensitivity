@@ -295,13 +295,13 @@ def main():
             print(f"    {lab:24s} median {df[c].median():.6f}   "
                   f"p95 {df[c].quantile(.95):.6f}")
 
-    # Sanity gate: this run must reproduce the published sweep's
+    # Sanity gate: this run must reproduce the reported sweep's
     # err_nonlinear distribution, or err_linear is being measured on
     # different solutions than the paper reports. DT is the parameter
     # most likely to break this and it must equal the sweep's DT.
     print(f"\n  SANITY: err_nonlinear median {df.err_nonlinear.median():.4f}, "
           f"p95 {df.err_nonlinear.quantile(.95):.4f}")
-    print("  Compare against the published sweep for the same cohort. If these")
+    print("  Compare against the reported sweep for the same cohort. If these")
     print("  distributions disagree, this run is NOT measuring the reported")
     print("  solutions and the decomposition is invalid.")
 

@@ -61,7 +61,7 @@ W_EE_VALUES_HCP_DEFAULT = [3.0, 3.3402, 3.6805, 4.0207, 4.361]
 
 T_VALUES = [5, 20, 50, 100, 200]
 # Default = the original five, so omitting --target-scales reproduces
-# the published sweep exactly. Pass --target-scales to sample the
+# the reported sweep exactly. Pass --target-scales to sample the
 # collapse between 0.02 and 0.1 more finely.
 TARGET_SCALES_DEFAULT = [0.005, 0.01, 0.02, 0.05, 0.1]
 TARGET_SCALES = list(TARGET_SCALES_DEFAULT)
@@ -198,7 +198,7 @@ if __name__ == "__main__":
                           "cohort without checking its own boundary first.")
     ap.add_argument("--target-scales", default=None,
                      help="Comma-separated target displacements. Default "
-                          "reproduces the published sweep "
+                          "reproduces the reported sweep "
                           "(0.005,0.01,0.02,0.05,0.1). To localise the "
                           "collapse, pass a finer grid, e.g. "
                           "0.005,0.01,0.015,0.02,0.025,0.03,0.035,0.04,"

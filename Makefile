@@ -3,7 +3,7 @@
 # docs/DATA_ACCESS.md.
 
 PY ?= python3
-STAGES = 00_preprocessing 01_operator_divergence 02_ec_uncertainty 03_linearization 04_nonlinear_control 05_clinical
+STAGES = 00_preprocessing 01_operator_divergence 02_ec_uncertainty 03_linearization 04_nonlinear_control 05_clinical 06_model_checks
 
 .PHONY: all install test values tables clean
 

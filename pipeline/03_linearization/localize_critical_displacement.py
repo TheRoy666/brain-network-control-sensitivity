@@ -5,13 +5,11 @@ the cohort difference PER-DISPLACEMENT rather than marginalized.
 
 WHY THIS EXISTS
 ---------------
-Section 2's published headline (HCP 37.0% vs ADNI 95.9% interior-minimum
-fraction) is computed by averaging each subject's error curve over T,
-target_scale and dir_seed, then taking the argmin. That marginalisation
-is confounded:
+A single interior-minimum fraction per cohort, computed by averaging each subject's error curve over T,
+target_scale and dir_seed, then taking the argmin, is confounded:
 
   * At MATCHED target displacement the cohorts are similar, and at
-    ts=0.01/0.02 HCP is HIGHER than ADNI -- opposite to the published
+    ts=0.01/0.02 HCP is HIGHER than ADNI -- opposite to the marginalized
     direction.
   * The argmin location is unstable across displacement in every cohort
     (zero subjects hold the same position across all five scales), so
@@ -88,7 +86,7 @@ def interior_flags(df, param_col="w_EE", err_col="rel_reachability_error"):
 
 
 def marginalized_fraction(df, param_col="w_EE", err_col="rel_reachability_error"):
-    """The PUBLISHED statistic: average over everything, then argmin."""
+    """The marginalized statistic: average over everything, then argmin."""
     f = []
     for sid, g in df.groupby("subject_id"):
         c = g.groupby(param_col)[err_col].mean().sort_index()
@@ -289,7 +287,7 @@ def main():
 
     print()
     print("=" * 78)
-    print("MARGINALIZED FIGURE (the PUBLISHED statistic) -- for contrast only")
+    print("MARGINALIZED FIGURE (averaged over everything) -- for contrast only")
     print("=" * 78)
     for label, df in cohorts.items():
         print(f"    {label:14s} {marginalized_fraction(df):.4f}")

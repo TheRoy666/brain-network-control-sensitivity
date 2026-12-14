@@ -11,6 +11,7 @@ Produces, per subject, a regional BOLD timeseries and a structural connectome. O
 | Epilepsy (UNAM) | 1. FastSurfer and fMRIPrep; MRIQC | `run_unam_pipeline.sh`, `run_unam_mriqc.sh` |
 | | 2. surface-based Desikan–Killiany parcellation, paired with the ENIGMA template connectome | `extract_timeseries_surface.py` |
 | HCP | structural connectomes (Glasser 360 + Tian S3 = 410) from the released diffusion data; functional data are used as released | `SCMatrixExtractor.py` |
+| all | every regional timeseries standardized to zero mean and unit variance over the full recording (ddof 1), before any later stage; ADNI's already were at extraction, so this changes HCP and the epilepsy cohort | `standardize_timeseries.py` |
 
 Paths and subject lists come from environment variables listed in `docs/DATA_ACCESS.md`.
 

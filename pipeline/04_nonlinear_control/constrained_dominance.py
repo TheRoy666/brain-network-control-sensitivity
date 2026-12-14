@@ -237,7 +237,7 @@ def main():
     print(f"  nominal orbit period {period:.4f}")
     if abs(period - 39.4539) > 1e-3:
         raise SystemExit(f"Orbit period {period:.4f} does not match the "
-                         f"published grid (39.4539).")
+                         f"reported grid (39.4539).")
 
     combos = [(p, f * period, p in STABLE_PHASES, args.orbit_dir)
               for p in START_PHASES for f in PHASE_SHIFT_FRACTIONS]

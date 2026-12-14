@@ -159,7 +159,7 @@ def analyse_subject(sid, ts_path, sc_path, meta_row,
     row["E_rest_to_craving"] = float(E_rest2crav)
     row["E_asymmetry"]       = float(E_crav2rest - E_rest2crav)
 
-    # Teleportation Error (FC vs EC on same transition)
+    # FC/EC energy ratio (same transition under both operators)
     FC   = functional_connectivity(X)
     A_fc = normalise_matrix(FC, target_rho=target_rho)
     E_fc, _ = minimum_energy(A_fc, B, x_craving, x_rest, T=horizon)

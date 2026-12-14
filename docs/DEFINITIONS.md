@@ -6,12 +6,16 @@ The results depend on the choices below. Each is stated once here, with the modu
 
 All operators follow x(t+1) = A x(t). `A[i, j]` is therefore the influence of region *j* on region *i*: column *j* holds region *j*'s outgoing connections, row *i* its incoming ones.
 
+## Signals
+
+Every regional timeseries is standardized to zero mean and unit variance (ddof 1) over the full recording before any operator, state or ranking is computed (`nctsens.connectivity.standardize_timeseries`; `pipeline/00_preprocessing/standardize_timeseries.py`). ADNI timeseries were already standardized at extraction; HCP and epilepsy timeseries were not (Supplementary Section S10).
+
 ## Operators
 
 | operator | definition | code |
 |---|---|---|
 | functional (FC) | Pearson correlation of the linearly detrended regional timeseries; zero diagonal, negative values kept, no threshold | `nctsens.connectivity.functional_connectivity` |
-| effective (EC) | first-order autoregressive fit with GraphNet regularization: ridge weight 1.0 plus a graph-Laplacian penalty from the subject's structural connectome, weight 1.0; lag 1; FISTA with tolerance 10⁻⁶ and at most 3000 iterations | `nctsens.connectivity.graphnet_effective_connectivity` |
+| effective (EC) | first-order autoregressive fit with GraphNet regularization: ridge weight 1.0 plus a graph-Laplacian penalty from the subject's structural connectome, weight 1.0; lag 1; the exact minimizer A = YXᵀ(XXᵀ + λ₁I + λ₂L)⁻¹, with L the normalized Laplacian I − D^{-1/2} S D^{-1/2} of the connectome S, from one linear solve (Supplementary Section S9) | `nctsens.connectivity.graphnet_effective_connectivity` |
 | symmetrized EC | (A + Aᵀ)/2, renormalized; also without renormalization, with energy from the 10-step Gramian | `pipeline/01_operator_divergence/operator_divergence_both_directions.py` |
 
 Every operator is rescaled to spectral radius 0.9 before use (`nctsens.physics.normalise_matrix`), except in the checks at 0.80 and 0.95.
@@ -34,7 +38,7 @@ The two coincide when A is symmetric, so results on structural connectomes are u
 ## Rank stability
 
 - **Resampling.** Moving-block bootstrap of the timeseries, re-estimating EC on each resample (`nctsens.connectivity.block_bootstrap_ec`). Block length follows the square-root rule per cohort: 69 timepoints in HCP, 14 in ADNI. 200 resamples per subject for the primary analysis; 50 in the sensitivity sweeps.
-- **Agreement.** Kendall's τ across complete rankings (primary) and Jaccard overlap of the five top-ranked regions, ties broken by region index (`nctsens.connectivity.driver_node_rank_stability`). Chance Jaccard for 5 of 400–450 regions is about 0.0065.
+- **Agreement.** Kendall's τ across complete rankings (primary) and Jaccard overlap of the five top-ranked regions, ties broken by region index (`nctsens.connectivity.driver_node_rank_stability`). Chance Jaccard for five of N regions is about 25/(9N): 0.0070, 0.0068 and 0.0062 for N = 400, 410 and 450.
 
 ## Linearization sweep
 

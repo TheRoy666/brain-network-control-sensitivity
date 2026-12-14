@@ -30,7 +30,6 @@ The scripts in `pipeline/` read data from paths given on the command line or in 
 | `SUBJECT_LIST` | `run_adni_pipeline.sh`, `build_connectomes.sh` | text file with one ADNI subject ID per line |
 | `TEST_SUBJECT` | `build_connectomes.sh` (test mode) | one subject ID for a trial run |
 | `BASE`, `SIF_DIR`, `FS_LICENSE`, `UNAM_SUBJECTS` | `run_unam_pipeline.sh`, `run_unam_mriqc.sh` | epilepsy data root, containers, FreeSurfer license, space-separated subject list |
-| `BNCS_ROOT` | `SCMatrixExtractor.py`, `02_ec_uncertainty/estimator_convergence/` | root of the site data, tools and outputs |
-| `HCP_SUBJECTS`, `ADNI_SUBJECTS`, `UNAM_SUBJECTS`; `HCP_SUBJECT`, `ADNI_SUBJECT`, `UNAM_SUBJECT` | `02_ec_uncertainty/estimator_convergence/` | subjects to check, space-separated, or one subject |
+| `BNCS_ROOT` | `SCMatrixExtractor.py` | root of the site data, tools and outputs |
 
 Scripts that take arguments print their usage with `--help`; the model modules in `04_nonlinear_control/` are imported by the scripts that run them. Inputs are one regional timeseries (`.npy`) and one structural connectome (`.csv`) per subject, matched by file suffixes given as arguments (for example `--ts-suffix _native_timeseries.npy --sc-suffix _SC_SIFT2_410.csv`). `nctsens.loader` resolves the orientation of a timeseries by matching the known number of regions rather than by assuming more timepoints than regions, an assumption that fails for every ADNI recording.

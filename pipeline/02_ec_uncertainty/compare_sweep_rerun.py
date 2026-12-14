@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-compare_sweep_rerun.py — check a rerun sweep against the published one,
+compare_sweep_rerun.py — check a rerun sweep against the reported one,
 then summarise it under both controllability definitions.
 
 The rerun scripts score the same bootstrap resamples twice:
-  mean_tau, jaccard_top5         package definition (as published)
+  mean_tau, jaccard_top5         package definition (as reported)
   mean_tau_gu, jaccard_top5_gu   Gu et al. (2015) definition (drivers)
 
-GATE — the rerun is trusted only if it reproduces the published run.
+GATE — the rerun is trusted only if it reproduces the deposited run.
 The estimator is deterministic and the bootstrap seed is fixed, so every
-published mean_tau must be reproduced EXACTLY (to 1e-9) by the rerun's
+reported mean_tau must be reproduced EXACTLY (to 1e-9) by the rerun's
 package column, cell by cell. Any mismatch means different code, inputs
 or settings (for example the estimator sweep's default of 30 resamples
-instead of the published 50), and nothing is summarised.
+instead of the reported 50), and nothing is summarised.
 
 USAGE
   python3 compare_sweep_rerun.py estimator --published graphnet_sensitivity_HCP.csv \\
@@ -46,14 +46,14 @@ def gate(pub, new, keys, allow_subset=False):
     both_nan = m.mean_tau_pub.isna() & m.mean_tau_new.isna()
     diff = (m.mean_tau_pub - m.mean_tau_new).abs()
     bad = m[(m["_merge"] == "both") & ~both_nan & ~(diff <= TOL)]   # missing cells counted separately
-    print(f"GATE  published cells {len(pub)}, found in rerun {len(pub) - missing}, "
+    print(f"GATE  reported cells {len(pub)}, found in rerun {len(pub) - missing}, "
           f"max |difference| {np.nanmax(diff.values) if diff.notna().any() else 0:.2e}")
     if missing or len(bad):
-        print(f"  ** FAIL: {missing} published cells missing, {len(bad)} not reproduced **")
+        print(f"  ** FAIL: {missing} reported cells missing, {len(bad)} not reproduced **")
         print(bad.head(8).to_string())
-        print("  Check --n-boot (published: 50), the grid, block lengths and the code version.")
+        print("  Check --n-boot (reported: 50), the grid, block lengths and the code version.")
         sys.exit(1)
-    print("  pass — the rerun reproduces the published run exactly\n")
+    print("  pass — the rerun reproduces the deposited run exactly\n")
 
 
 def estimator(new):
@@ -67,7 +67,7 @@ def estimator(new):
             grid = ok.groupby(["lambda_ridge", "lambda_graph", "lag"])[col].median()
             pv = ok.pivot_table(index="subject_id", columns=["lambda_ridge", "lambda_graph", "lag"], values=col)
             spread = (pv.max(axis=1) - pv.min(axis=1)).median()
-            rec[f"median tau, published setting [{tag}]"] = round(pub[col].median(), 3)
+            rec[f"median tau, reported setting [{tag}]"] = round(pub[col].median(), 3)
             rec[f"grid range of median tau [{tag}]"] = f"{grid.min():.3f} – {grid.max():.3f}"
             rec[f"within-subject spread [{tag}]"] = f"{spread:.2g}"
             rec[f"cells reaching tau > 0.7 [{tag}]"] = f"{int((ok[col] > 0.7).sum())} / {len(ok)}"

@@ -3,7 +3,7 @@
 **Read this before rerunning any sweep in this directory and comparing
 against the results in `results/nonlinear_validity_regime/`.**
 
-## The published results were produced with non-deterministic seeding
+## The reported results were produced with non-deterministic seeding
 
 `wc_linear_validity_sweep_real_coupling.py` originally seeded the random
 target-direction generator with Python's builtin `hash()` on a tuple

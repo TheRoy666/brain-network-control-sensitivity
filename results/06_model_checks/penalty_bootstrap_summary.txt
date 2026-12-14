@@ -1,0 +1,51 @@
+== HCP: 238 subjects; median driver tau / driver top-5 Jaccard / receiver tau per cell
+                           mean_tau_gu  jaccard_top5_gu  mean_tau
+lambda_ridge lambda_graph                                        
+1.0          0.0                 0.796            0.524     0.680
+             1.0                 0.796            0.524     0.681
+             1000.0              0.755            0.496     0.797
+1000.0       0.0                 0.747            0.493     0.787
+             1.0                 0.747            0.492     0.787
+             1000.0              0.750            0.490     0.821
+10000.0      0.0                 0.793            0.425     0.854
+             1.0                 0.793            0.425     0.854
+             1000.0              0.798            0.427     0.856
+== ADNI-400: 49 subjects; median driver tau / driver top-5 Jaccard / receiver tau per cell
+                           mean_tau_gu  jaccard_top5_gu  mean_tau
+lambda_ridge lambda_graph                                        
+1.0          0.0                 0.310            0.029     0.081
+             1.0                 0.329            0.037     0.065
+             1000.0              0.386            0.114     0.172
+1000.0       0.0                 0.255            0.061     0.197
+             1.0                 0.255            0.062     0.197
+             1000.0              0.224            0.066     0.224
+10000.0      0.0                 0.207            0.067     0.255
+             1.0                 0.207            0.067     0.255
+             1000.0              0.212            0.069     0.254
+== ADNI-450: 49 subjects; median driver tau / driver top-5 Jaccard / receiver tau per cell
+                           mean_tau_gu  jaccard_top5_gu  mean_tau
+lambda_ridge lambda_graph                                        
+1.0          0.0                 0.350            0.032     0.089
+             1.0                 0.374            0.036     0.075
+             1000.0              0.370            0.093     0.165
+1000.0       0.0                 0.275            0.057     0.184
+             1.0                 0.275            0.057     0.184
+             1000.0              0.224            0.054     0.216
+10000.0      0.0                 0.197            0.057     0.252
+             1.0                 0.197            0.057     0.252
+             1000.0              0.202            0.058     0.251
+== epilepsy: 62 subjects; median driver tau / driver top-5 Jaccard / receiver tau per cell
+                           mean_tau_gu  jaccard_top5_gu  mean_tau
+lambda_ridge lambda_graph                                        
+1.0          1.0                 0.405            0.134     0.227
+             10.0                0.225            0.121     0.204
+10.0         1.0                 0.227            0.121     0.208
+             10.0                0.220            0.132     0.190
+AUC HCP vs ADNI-400, driver tau, both at ridge 1 graph 1: 1.000
+AUC HCP vs ADNI-450, driver tau, both at ridge 1 graph 1: 1.000
+AUC HCP vs ADNI-400, driver tau, both at ridge 1000 graph 1000: 1.000
+AUC HCP vs ADNI-450, driver tau, both at ridge 1000 graph 1000: 1.000
+AUC HCP vs ADNI-400, driver tau, both at ridge 10000 graph 0: 1.000
+AUC HCP vs ADNI-450, driver tau, both at ridge 10000 graph 0: 1.000
+AUC HCP at (1,1) vs ADNI-400 at its CV-best (1000,1000): 1.000
+AUC HCP at (1,1) vs ADNI-450 at its CV-best (1000,1000): 1.000

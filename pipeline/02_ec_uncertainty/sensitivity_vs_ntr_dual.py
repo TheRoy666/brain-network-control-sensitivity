@@ -5,8 +5,8 @@ Does estimator sensitivity SCALE with the parameter-to-observation ratio?
 WHY THIS IS THE LOAD-BEARING EXPERIMENT
 ---------------------------------------
 Three independent manipulations already point the same way: estimator
-penalties, bootstrap block length and recording length are each inert
-where observations outnumber parameters and consequential where they do
+penalties, bootstrap block length and recording length each matter little
+where observations outnumber parameters and substantially where they do
 not. But each was measured at one or two values of that ratio, and two
 points make a contrast, not a law.
 
@@ -30,7 +30,7 @@ spread across that grid.
 WHAT IS MEASURED
 ----------------
 At each truncation length:
-  - median rank stability at the published setting
+  - median rank stability at the reported setting
   - the spread of median rank stability across the penalty grid, which
     is the sensitivity measure
   - the within-subject spread across the grid, which is the same
@@ -84,20 +84,12 @@ import pandas as pd
 from scipy.stats import kendalltau, spearmanr
 
 # ==========================================================================
-# VENDORED NEUROSIM CODE — copied verbatim, so this script does not depend on
-# whichever connectivity.py / physics.py / loader.py the server happens to hold.
-# A drift check before vendoring found the project copy of connectivity.py to be
-# the UNCORRECTED estimator (max_iter 500; convergence check before the update,
-# returning the ridge-only start) with no block_bootstrap_ec at all. The code
-# below is the corrected NeuroSim package version. Source checksums:
-#   neurosim/connectivity.py  sha256 2ae501d6f7f3a44ccbe6864566cb3ec7a88626cb95e4c9d923978ad9d5becee6
-#     functions: ridge_effective_connectivity, graph_laplacian, graphnet_effective_connectivity, block_bootstrap_ec
-#   neurosim/physics.py       sha256 31dc44b64a5ce53201cb191efcc2192f2b00bc0aa4b33760ae1242aeeb416493
-#     functions: normalise_matrix, average_controllability
-#   neurosim/loader.py        sha256 1387b643754d9e3cc0986d28d34c7bd68d6ed2b7fbef52b26b1f5e73d4f528f8
-#     functions: load_connectome, from_arrays
-# The package-definition column must still reproduce the published run exactly;
-# that gate is the final word on whether this is the code behind it.
+# VENDORED NEUROSIM CODE, so that this script runs without the package.
+# graphnet_effective_connectivity is the exact minimizer of the GraphNet
+# objective, identical to nctsens.connectivity; the other functions are copied
+# from NeuroSim (neurosim/connectivity.py, physics.py, loader.py) unchanged.
+# Regional signals are standardized before they reach this script
+# (pipeline/00_preprocessing/standardize_timeseries.py).
 # ==========================================================================
 
 # ---- from neurosim/connectivity.py ----
@@ -176,82 +168,21 @@ def graphnet_effective_connectivity(
     SC: NDArray,
     lambda_ridge: float = 1.0,
     lambda_graph: float = 1.0,
-    max_iter: int = 3000,
-    tol: float = 1e-6,
     lag: int = 1,
 ) -> NDArray:
-    """Estimate EC with Graph Laplacian regularisation (GraphNet).
+    """GraphNet effective connectivity, the exact minimizer of
 
-    Minimises the objective::
+        ||X_{t+lag} - A X_t||_F^2 + lambda_ridge ||A||_F^2 + lambda_graph tr(A L A^T)
 
-        J(A) = ||X_{t+1} - A X_t||²_F
-               + λ_ridge · ||A||²_F
-               + λ_graph · Tr(A^T L_sc A)
-
-    via **FISTA** (Beck & Teboulle, 2009) - proximal gradient descent with
-    Nesterov momentum. The combined quadratic penalty (Ridge + GraphNet) has
-    closed-form proximal operator, enabling fast convergence.
-
-    CORRECTED (see CHANGELOG): two fixes applied to the original version.
-    (1) max_iter raised from 500 to 3000 -- 500 was insufficient for
-    lower-T/higher-N problems (e.g. ADNI, N=400, T=197), confirmed via
-    direct convergence-trajectory checks showing genuine, still-ongoing
-    convergence at 500 iterations, not a stall. (2) The convergence check
-    was reordered: A is now assigned from A_new BEFORE the tolerance
-    check, not after. The original ordering meant that whenever the loop
-    broke, it returned the value from BEFORE the update that actually
-    satisfied convergence -- for problems that converged in very few
-    iterations (confirmed on HCP and UNAM data), this meant the function
-    silently returned the unmodified ridge-only starting point,
-    regardless of lambda_graph, since the one update that would have
-    incorporated the graph term was computed and then discarded on every
-    call.
-
-    Parameters
-    ----------
-    X            : (N, T) ndarray - BOLD time series.
-    SC           : (N, N) ndarray - Structural connectome (DTI).
-    lambda_ridge : float          - L2 / Ridge penalty weight.
-    lambda_graph : float          - Graph Laplacian penalty weight.
-    max_iter     : int            - Maximum FISTA iterations.
-    tol          : float          - Convergence tolerance (||ΔA||_F / ||A||_F).
-    lag          : int            - Temporal lag (default=1 TR).
-
-    Returns
-    -------
-    EC : (N, N) ndarray  - GraphNet-regularised effective connectivity.
+    with L the normalized Laplacian of SC (one N x N linear solve); identical to
+    nctsens.connectivity.graphnet_effective_connectivity. X holds standardized
+    regional signals; EC[i, j] is the influence of region j on region i.
     """
     X = np.asarray(X, dtype=float)
-    SC = np.asarray(SC, dtype=float)
-    N, T = X.shape
-    X_t = X[:, :-lag]
-    X_tp1 = X[:, lag:]
-    L = graph_laplacian(SC, normalised=True)
-
-    XXT = X_t @ X_t.T
-    YXT = X_tp1 @ X_t.T
-    Reg = lambda_ridge * np.eye(N) + lambda_graph * L
-
-    # FISTA setup
-    A = ridge_effective_connectivity(X, alpha=lambda_ridge, lag=lag)
-    A_prev = A.copy()
-    t_k = 1.0
-    eigmax_XXT = np.max(np.abs(np.linalg.eigvalsh(XXT)))
-    step = 1.0 / (2.0 * eigmax_XXT + 2.0 * np.max(np.abs(np.linalg.eigvalsh(Reg))) + 1e-8)
-
-    for k in range(max_iter):
-        Y = A + ((t_k - 1) / (t_k + 1)) * (A - A_prev)
-        grad_data = 2.0 * (Y @ XXT - YXT)
-        grad_reg = 2.0 * (Reg @ Y.T).T
-        A_new = Y - step * (grad_data + grad_reg)
-
-        A_prev = A.copy()
-        A = A_new
-        if np.linalg.norm(A - A_prev, 'fro') / (np.linalg.norm(A_prev, 'fro') + 1e-12) < tol:
-            break
-        t_k = (1.0 + np.sqrt(1.0 + 4.0 * t_k**2)) / 2.0
-
-    return A
+    N = X.shape[0]
+    X_t, Y = X[:, :-lag], X[:, lag:]
+    Reg = lambda_ridge * np.eye(N) + lambda_graph * graph_laplacian(SC, normalised=True)
+    return np.linalg.solve(X_t @ X_t.T + Reg, X_t @ Y.T).T
 
 
 def block_bootstrap_ec(
@@ -458,7 +389,7 @@ TARGET_RHO = 0.9
 # --- added 2026-09-29: score the SAME resamples under both definitions of
 # average controllability. Package (row-based) = regions most easily driven;
 # Gu et al. (2015) (column-based) = regions that drive. The package column is
-# unchanged, so it must reproduce the published sensitivity_vs_ntr_HCP.csv.
+# unchanged, so it must reproduce the reported sensitivity_vs_ntr_HCP.csv.
 from scipy.linalg import solve_discrete_lyapunov
 
 
@@ -589,9 +520,9 @@ def main():
     ap.add_argument("--lengths", required=True,
                     help="Comma-separated truncation lengths, longest first.")
     ap.add_argument("--n-subjects", type=int, default=0,
-                    help="0 = all subjects, as the published run (238)")
+                    help="0 = all subjects, as the deposited run (238)")
     ap.add_argument("--n-boot", type=int, default=25,
-                    help="25 = the published run; keep it")
+                    help="25 = the deposited run; keep it")
     ap.add_argument("--checkpoint-every", type=int, default=20,
                     help="save completed cells every N; re-run the same command to resume")
     ap.add_argument("--published-setting-only", action="store_true",

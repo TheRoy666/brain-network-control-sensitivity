@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
-compare_ntr_rerun.py — check the dual-scored truncation series against the
-published run, then restate every claim of that analysis for DRIVER rankings.
+compare_ntr_rerun.py — check the dual-scored truncation series against a
+reference run of the same code and inputs, then report every quantity of that
+analysis under both ranking definitions.
 
 GATE
   The estimator is deterministic and the bootstrap seed fixed, so each
-  published mean_tau must be reproduced EXACTLY (1e-9) by the rerun's package
+  reference mean_tau must be reproduced EXACTLY (1e-9) by the rerun's package
   column, cell by cell. Pilots and --published-setting-only runs are gated on
   the cells they contain (--allow-subset). A mismatch stops everything.
 
 WHAT IT REPORTS, under both definitions
-  1. the truncation series: median tau and top-5 Jaccard at the published
+  1. the truncation series: median tau and top-5 Jaccard at the reported
      setting, by recording length and timepoints per region
   2. penalty sensitivity by length: median within-subject spread across the
      nine settings (full-grid runs only)
@@ -18,8 +19,8 @@ WHAT IT REPORTS, under both definitions
      against ADNI at its native length (N/T 2.03, from the dual estimator sweep)
   4. the 600-timepoint dip: fraction of subjects lower at 600 than at both
      neighbouring lengths
-  5. graph-penalty inertness: fraction of subjects whose tau is bit-identical
-     between prior 0 and prior 1 at the same ridge setting
+  5. effect of the structural prior: fraction of subjects whose tau is
+     identical between prior 0 and prior 1 at the same ridge setting
 
 USAGE
   python3 compare_ntr_rerun.py --published sensitivity_vs_ntr_HCP.csv \\
@@ -41,7 +42,7 @@ def gate(pub, new, allow_subset):
         d["subject_id"] = d["subject_id"].astype(str)
     if allow_subset:
         pub = pub.merge(new[KEYS], on=KEYS, how="inner")
-        print(f"SUBSET MODE — gating {len(pub)} published cells present in the rerun")
+        print(f"SUBSET MODE — gating {len(pub)} reported cells present in the rerun")
     m = pub[KEYS + ["mean_tau"]].merge(new[KEYS + ["mean_tau"]], on=KEYS, how="left",
                                        suffixes=("_pub", "_new"), indicator=True)
     missing = int((m["_merge"] == "left_only").sum())
@@ -53,14 +54,14 @@ def gate(pub, new, allow_subset):
     if missing or len(bad):
         print("  ** FAIL — check --n-boot 25, --n-subjects 0, the lengths and the inputs **")
         sys.exit(1)
-    print("  pass — the rerun reproduces the published run exactly\n")
+    print("  pass — the rerun reproduces the deposited run exactly\n")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--published", required=True)
     ap.add_argument("--rerun", required=True, nargs="+",
-                    help="one or more dual-scored files (e.g. the published-setting run and the full-grid run)")
+                    help="one or more dual-scored files (e.g. the reported-setting run and the full-grid run)")
     ap.add_argument("--adni", nargs="*", default=[], help="dual estimator-sweep CSVs for ADNI")
     ap.add_argument("--allow-subset", action="store_true")
     ap.add_argument("--out", default=None)
@@ -96,7 +97,7 @@ def main():
                 r[f"spread_{lab}"] = float((pv.max(axis=1) - pv.min(axis=1)).median())
         rows.append(r)
     t = pd.DataFrame(rows).sort_values("length", ascending=False)
-    print("1-2. TRUNCATION SERIES (published setting; spread over the nine settings where the full grid was run)\n")
+    print("1-2. TRUNCATION SERIES (reported setting; spread over the nine settings where the full grid was run)\n")
     print(t.to_string(index=False)); print()
 
     if a.adni:
@@ -123,7 +124,7 @@ def main():
             print(f"   {lab:8s} {dip:.0%} of {len(w)} subjects")
     print()
     if full_grid:
-        print("5. GRAPH-PENALTY INERTNESS — tau bit-identical between prior 0 and prior 1\n")
+        print("5. STRUCTURAL PRIOR — fraction of cells with tau identical between prior 0 and prior 1\n")
         for lab, tc, _ in DEFS:
             fr = []
             for (L, lr), g in new.groupby(["requested_length", "lambda_ridge"]):

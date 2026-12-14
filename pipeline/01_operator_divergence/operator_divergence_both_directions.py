@@ -4,7 +4,7 @@ operator_divergence_both_directions.py — the FC-versus-EC energy ratio for
 every subject, in BOTH directions of the transition, at native length.
 
 WHY
-  The published cohort batches computed the ratio in opposite directions:
+  The deposited cohort batches computed the ratio in opposite directions:
   HCP from the high-variance state to the quiescent one; ADNI and the
   epilepsy cohort from quiescent to high-variance. For a directed EC
   operator the direction changes the energy, so the cross-cohort
@@ -18,17 +18,18 @@ WHAT IT REPRODUCES EXACTLY
   fifth of timepoints, high-variance = mean of the highest, unit norm).
 
 GATE
-  With --published, the published batch values in the published direction
+  With --published, the deposited batch values in their own direction
   must be reproduced to a relative tolerance of 1e-6 for every subject:
     --convention quiescent_first  (ADNI, epilepsy): E_rest_to_demand,
         E_demand_to_rest, E_fc, teleport_ratio
     --convention highvar_first    (HCP): E_craving_to_rest,
         E_rest_to_craving, E_fc, teleport_ratio
-  HCP's published file uses anonymised IDs: pass --id-key with the
+  HCP's deposited file uses anonymised IDs: pass --id-key with the
   restricted subject key (real_id, anon_id). No identifiers are written.
 
-SELF-CONTAINED: the NeuroSim functions used are vendored below, verbatim,
-with source checksums. Saves every 10 subjects and resumes.
+SELF-CONTAINED: the NeuroSim functions used are copied below (define_states
+unchanged; the estimator is the exact GraphNet solution of nctsens 1.1.0).
+Saves every 10 subjects and resumes.
 """
 import os
 for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -45,13 +46,12 @@ HORIZON = 10
 TARGET_RHO = 0.9
 RHOS = (0.8, 0.9, 0.95)
 # ==========================================================================
-# VENDORED NEUROSIM CODE (corrected package version). Source checksums:
-#   neurosim/connectivity.py  sha256 2ae501d6f7f3a44ccbe6864566cb3ec7a88626cb95e4c9d923978ad9d5becee6
-#     functions: functional_connectivity, ridge_effective_connectivity, graph_laplacian, graphnet_effective_connectivity
-#   neurosim/physics.py       sha256 31dc44b64a5ce53201cb191efcc2192f2b00bc0aa4b33760ae1242aeeb416493
-#     functions: normalise_matrix, compute_gramian_doubling, minimum_energy
-#   neurosim/loader.py        sha256 1387b643754d9e3cc0986d28d34c7bd68d6ed2b7fbef52b26b1f5e73d4f528f8
-#     functions: load_connectome, from_arrays
+# VENDORED NEUROSIM CODE, so that this script runs without the package.
+# graphnet_effective_connectivity is the exact minimizer of the GraphNet
+# objective, identical to nctsens.connectivity; the other functions are copied
+# from NeuroSim (neurosim/connectivity.py, physics.py, loader.py) unchanged.
+# Regional signals are standardized before they reach this script
+# (pipeline/00_preprocessing/standardize_timeseries.py).
 # ==========================================================================
 
 # ---- from neurosim/connectivity.py ----
@@ -155,82 +155,21 @@ def graphnet_effective_connectivity(
     SC: NDArray,
     lambda_ridge: float = 1.0,
     lambda_graph: float = 1.0,
-    max_iter: int = 3000,
-    tol: float = 1e-6,
     lag: int = 1,
 ) -> NDArray:
-    """Estimate EC with Graph Laplacian regularisation (GraphNet).
+    """GraphNet effective connectivity, the exact minimizer of
 
-    Minimises the objective::
+        ||X_{t+lag} - A X_t||_F^2 + lambda_ridge ||A||_F^2 + lambda_graph tr(A L A^T)
 
-        J(A) = ||X_{t+1} - A X_t||²_F
-               + λ_ridge · ||A||²_F
-               + λ_graph · Tr(A^T L_sc A)
-
-    via **FISTA** (Beck & Teboulle, 2009) - proximal gradient descent with
-    Nesterov momentum. The combined quadratic penalty (Ridge + GraphNet) has
-    closed-form proximal operator, enabling fast convergence.
-
-    CORRECTED (see CHANGELOG): two fixes applied to the original version.
-    (1) max_iter raised from 500 to 3000 -- 500 was insufficient for
-    lower-T/higher-N problems (e.g. ADNI, N=400, T=197), confirmed via
-    direct convergence-trajectory checks showing genuine, still-ongoing
-    convergence at 500 iterations, not a stall. (2) The convergence check
-    was reordered: A is now assigned from A_new BEFORE the tolerance
-    check, not after. The original ordering meant that whenever the loop
-    broke, it returned the value from BEFORE the update that actually
-    satisfied convergence -- for problems that converged in very few
-    iterations (confirmed on HCP and UNAM data), this meant the function
-    silently returned the unmodified ridge-only starting point,
-    regardless of lambda_graph, since the one update that would have
-    incorporated the graph term was computed and then discarded on every
-    call.
-
-    Parameters
-    ----------
-    X            : (N, T) ndarray - BOLD time series.
-    SC           : (N, N) ndarray - Structural connectome (DTI).
-    lambda_ridge : float          - L2 / Ridge penalty weight.
-    lambda_graph : float          - Graph Laplacian penalty weight.
-    max_iter     : int            - Maximum FISTA iterations.
-    tol          : float          - Convergence tolerance (||ΔA||_F / ||A||_F).
-    lag          : int            - Temporal lag (default=1 TR).
-
-    Returns
-    -------
-    EC : (N, N) ndarray  - GraphNet-regularised effective connectivity.
+    with L the normalized Laplacian of SC (one N x N linear solve); identical to
+    nctsens.connectivity.graphnet_effective_connectivity. X holds standardized
+    regional signals; EC[i, j] is the influence of region j on region i.
     """
     X = np.asarray(X, dtype=float)
-    SC = np.asarray(SC, dtype=float)
-    N, T = X.shape
-    X_t = X[:, :-lag]
-    X_tp1 = X[:, lag:]
-    L = graph_laplacian(SC, normalised=True)
-
-    XXT = X_t @ X_t.T
-    YXT = X_tp1 @ X_t.T
-    Reg = lambda_ridge * np.eye(N) + lambda_graph * L
-
-    # FISTA setup
-    A = ridge_effective_connectivity(X, alpha=lambda_ridge, lag=lag)
-    A_prev = A.copy()
-    t_k = 1.0
-    eigmax_XXT = np.max(np.abs(np.linalg.eigvalsh(XXT)))
-    step = 1.0 / (2.0 * eigmax_XXT + 2.0 * np.max(np.abs(np.linalg.eigvalsh(Reg))) + 1e-8)
-
-    for k in range(max_iter):
-        Y = A + ((t_k - 1) / (t_k + 1)) * (A - A_prev)
-        grad_data = 2.0 * (Y @ XXT - YXT)
-        grad_reg = 2.0 * (Reg @ Y.T).T
-        A_new = Y - step * (grad_data + grad_reg)
-
-        A_prev = A.copy()
-        A = A_new
-        if np.linalg.norm(A - A_prev, 'fro') / (np.linalg.norm(A_prev, 'fro') + 1e-12) < tol:
-            break
-        t_k = (1.0 + np.sqrt(1.0 + 4.0 * t_k**2)) / 2.0
-
-    return A
+    N = X.shape[0]
+    X_t, Y = X[:, :-lag], X[:, lag:]
+    Reg = lambda_ridge * np.eye(N) + lambda_graph * graph_laplacian(SC, normalised=True)
+    return np.linalg.solve(X_t @ X_t.T + Reg, X_t @ Y.T).T
 
 # ---- from neurosim/physics.py ----
 import math
@@ -574,24 +513,24 @@ def gate(df, published, convention, id_key):
         d = d.merge(key.rename(columns={"real_id": "k"}), on="k").drop(columns="k").rename(columns={"anon_id": "k"})
         print(f"  ID key matched {len(d)} of {n_before} subjects")
     # numeric IDs: compare without leading zeros (epilepsy files write 04221, the
-    # published file 4221)
+    # deposited file 4221)
     for t in (pub, d):
         num = t["k"].str.fullmatch(r"\d+")
         t.loc[num, "k"] = t.loc[num, "k"].str.lstrip("0").replace("", "0")
     m = d.merge(pub, on="k", suffixes=("", "_pub"))
     print(f"\nGATE against {os.path.basename(published)} ({convention}): {len(m)} subjects matched of {len(d)}")
     if len(m) == 0:
-        print("  ** FAIL — no subject matched the published file; check IDs and the --id-key **")
+        print("  ** FAIL — no subject matched the deposited file; check IDs and the --id-key **")
         return False
     if len(m) < len(d):
-        print(f"  note: {len(d) - len(m)} subjects have no published row and are not gated")
+        print(f"  note: {len(d) - len(m)} subjects have no deposited row and are not gated")
     ok = True
     for pc, oc in MAP[convention].items():
         rel = (m[oc] - m[pc]).abs() / m[pc].abs()
         good = bool((rel <= 1e-6).all()); ok &= good
         print(f"   {pc:18s} vs {oc:10s} max relative difference {rel.max():.2e}   {'pass' if good else 'FAIL'}")
-    print("  " + ("pass — the published batch values are reproduced exactly" if ok else
-                  "** FAIL — inputs, settings or code differ from the published batch; nothing below is comparable **"))
+    print("  " + ("pass — the deposited batch values are reproduced exactly" if ok else
+                  "** FAIL — inputs, settings or code differ from the deposited batch; nothing below is comparable **"))
     return ok
 
 

@@ -270,14 +270,14 @@ ORBIT_DIR = "fhn_a2_data"   # overridden by --orbit-dir
 
 
 def load_nominal_orbit():
-    """Load the published nominal orbit.
+    """Load the reported nominal orbit.
 
     These arrays live in fhn_a2_data/ and are NOT in the public repo.
     They can be regenerated bit-identically with
     fhn_a2_generate_nominal_orbit.py, which is deterministic -- verified
     by comparison against the staged copy (789 samples, period 39.4539,
     arrays equal element-for-element). If the period differs from
-    39.4539, the conditions will not match the published grid and the
+    39.4539, the conditions will not match the reported grid and the
     comparison against the earlier numbers is invalid.
     """
     from scipy.interpolate import interp1d
@@ -503,7 +503,7 @@ def main():
     print(f"  nominal orbit: period {period:.4f}")
     if abs(period - 39.4539) > 1e-3:
         raise SystemExit(
-            f"Orbit period {period:.4f} does not match the published grid "
+            f"Orbit period {period:.4f} does not match the reported grid "
             f"(39.4539). The conditions would not correspond to the results "
             f"this comparison is meant to correct. Regenerate the orbit.")
 
