@@ -94,7 +94,7 @@ def table_s2(R):
             spread = (pv.max(axis=1) - pv.min(axis=1)).median()
             stats[c][key] = [f"{pub:.3f}", f"{per_setting.min():.3f} – {per_setting.max():.3f}", sci(spread),
                              f"{dd[col].max():.3f}", f"{(dd[col] > 0.7).sum()} / {len(dd)}"]
-    labels = ["   median τ, published setting", "   range of median τ across settings",
+    labels = ["   median τ, setting used", "   range of median τ across settings",
               "   within-subject spread across settings", "   best single cell", "   cells with τ > 0.7"]
     rows = [["Parameters per observation"] + [stats[c]["ratio"] for c in COHORTS]]
     for key, title in (("driver", "Driver ranking"), ("receiver", "Receiver ranking")):

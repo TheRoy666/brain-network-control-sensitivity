@@ -99,8 +99,8 @@ def main():
     for c in ("HCP", "ADNI-400", "ADNI-450"):
         rep.check(f"{c} median EC energy, h->q over q->h (about 1.5-fold)", (d[c].E_ec_h2q / d[c].E_ec_q2h).median(),
                   "~1.5", kind="range", lo=1.4, hi=1.7)
-    rep.check("epilepsy median EC energy, h->q over q->h (barely differs)",
-              (d["epilepsy"].E_ec_h2q / d["epilepsy"].E_ec_q2h).median(), "~1", kind="range", lo=0.9, hi=1.15)
+    rep.check("epilepsy median EC energy, h->q over q->h (about 10%)",
+              100 * ((d["epilepsy"].E_ec_h2q / d["epilepsy"].E_ec_q2h).median() - 1), 10, digits=-1)
 
     # ---- in- versus out-strength of the EC estimate (all subjects; model checks)
     rep.section("2.1 Incoming versus outgoing strength, all subjects (06_model_checks)")
@@ -206,7 +206,7 @@ def synthetic_chains(rep, n_seeds=50):
                 for horizon in (SC.HORIZON, 3):
                     r.setdefault((n, k, horizon), []).append(SC.ratio(ops[k], ops["directed"], h, q, horizon))
     med = {key: float(np.median(v)) for key, v in r.items()}
-    for k, lo, hi in (("functional", 2.28, 5.51), ("symmetrized", 1.25, 3.61)):
+    for k, lo, hi in (("functional", 1.44, 4.28), ("symmetrized", 1.18, 3.36)):
         rep.check(f"{k}: lowest median ratio over chain lengths", min(med[(n, k, SC.HORIZON)] for n in SC.LENGTHS), lo)
         rep.check(f"{k}: highest median ratio over chain lengths", max(med[(n, k, SC.HORIZON)] for n in SC.LENGTHS), hi)
     rep.check("ratio above one in every recording of 10 and 20 regions, both operators",
